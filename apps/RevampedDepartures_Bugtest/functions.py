@@ -1172,18 +1172,20 @@ def traffic_parser(data, traffic_type, num="1"):
         # itself carries an authoritative timestamp, so use that as the
         # fallback clock for this response.
         try:
-            _now_epoch = float(varinit.currenttime)
+            _now_epoch = int(varinit.currenttime)
         except (TypeError, ValueError):
             try:
-                _now_epoch = float(_converttime(str(data.get("timestamp", ""))))
+                _now_epoch = int(_converttime(str(data.get("timestamp", ""))))
                 varinit.currenttime = _now_epoch
             except Exception:
                 try:
-                    _now_epoch = float(time.mktime(time.localtime()))
+                    _now_epoch = int(time.mktime(time.localtime()))
                     varinit.currenttime = _now_epoch
                 except Exception:
-                    _now_epoch = 0.0
-        difference = _converttime(all["expected"]) - _now_epoch
+                    _now_epoch = 0
+        # CircuitPython floats cannot represent current epoch seconds precisely.
+        # Subtract integer timestamps before any floating-point arithmetic.
+        difference = int(_converttime(all["expected"])) - _now_epoch
         if difference < 0: continue
         minsleft = str(round(difference / 60))
         if int(minsleft[:2]) > offset:
