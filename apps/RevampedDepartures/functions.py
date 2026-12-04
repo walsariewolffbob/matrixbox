@@ -241,6 +241,7 @@ def check_button():
 
 def check_timer():
     try:
+        _advance_departure_clock()
         for day in varinit.settings["timer"]:
             if varinit.settings["timer"][day] and day[:3] == varinit.today:
                 if compare_time(varinit.settings["timer"][day][0]) == compare_time(varinit.settings["timer"][day][1]): return True
@@ -267,7 +268,14 @@ def version_delay(slowdown=False):
             return
     except: pass
     wifi.radio.stop_ap()
-    wifi.radio.tx_power = 17.0
+    try:
+        power = int(varinit.settings.get("power", 20))
+    except (TypeError, ValueError):
+        power = 20
+    try:
+        wifi.radio.tx_power = max(7, min(20, power))
+    except Exception as exc:
+        print("Could not apply saved WiFi TX power:", exc)
     
     
     varinit.button_delay = 20000 
@@ -519,6 +527,29 @@ def get_deviations():
     print(*varinit.deviations_list, sep='\n')
     return varinit.deviations_list.pop(0)
 
+# Shared departure clock. Absolute timestamps must remain integers on CircuitPython.
+_clock_epoch = None
+_clock_monotonic = None
+
+
+def _sync_departure_clock(epoch):
+    global _clock_epoch, _clock_monotonic
+    _clock_epoch = int(epoch)
+    _clock_monotonic = time.monotonic()
+    return _advance_departure_clock()
+
+
+def _advance_departure_clock():
+    if _clock_epoch is None:
+        return varinit.currenttime
+    elapsed = int(max(0, time.monotonic() - _clock_monotonic))
+    varinit.currenttime = _clock_epoch + elapsed
+    local = time.localtime(varinit.currenttime)
+    varinit._currenttime = "%02d:%02d" % (local[3], local[4])
+    varinit.today = dicts.weekday[local[6]]
+    return varinit.currenttime
+
+
 def convert_date(dt):
     if_gmt = 60 * (60*2) if "GMT" in dt else 0
     print("■ RFC1123: ", dt)
@@ -767,10 +798,7 @@ def _dk_set_clock(date):
         t = time.localtime(time.mktime(time.struct_time((year,month,31,0,0,0,0,0,-1))))
         return 31 - ((t[6]+1) % 7)
     summer = (month,day,h) >= (3,last_sunday(3),1) and (month,day,h) < (10,last_sunday(10),1)
-    varinit.currenttime = utc + (7200 if summer else 3600)
-    _list_fetch["clock_at"] = time.monotonic()
-    local = time.localtime(varinit.currenttime)
-    varinit._currenttime = "%02d:%02d" % (local[3], local[4])
+    _sync_departure_clock(utc + (7200 if summer else 3600))
 
 
 def _dk_key(stn):
@@ -921,9 +949,9 @@ def fetch_data(host, port=80, args="", headers = "", filetype="text"):
         try:
             date = x.split("Date:",1)[1]
             date = date.split("\r\n")[0]
-            varinit.currenttime = convert_date(date)
-            _list_fetch["clock_at"] = time.monotonic()
+            _sync_departure_clock(convert_date(date))
         except: pass
+        _advance_departure_clock()
         print("--------------------------------------------------------- ")
     
         return data
@@ -1014,6 +1042,7 @@ def sort_by_hours(lst):
 def _converttime(ts, age = 0): return time.mktime(time.struct_time((int(ts[:4]),int(ts[5:7]),int(ts[8:10]),int(ts[11:13]),int(ts[14:16]),int(ts[17:19]) + int(age),0,-1,-1)))
 
 def traffic_parser(data, traffic_type, num="1"):
+    _advance_departure_clock()
     
     stn = varinit.settings["stations"][num]
     direction = int(stn["direction"])
@@ -1054,18 +1083,20 @@ def traffic_parser(data, traffic_type, num="1"):
         # itself carries an authoritative timestamp, so use that as the
         # fallback clock for this response.
         try:
-            _now_epoch = float(varinit.currenttime)
+            _now_epoch = int(varinit.currenttime)
         except (TypeError, ValueError):
             try:
-                _now_epoch = float(_converttime(str(data.get("timestamp", ""))))
-                varinit.currenttime = _now_epoch
+                _now_epoch = int(_converttime(str(data.get("timestamp", ""))))
+                _sync_departure_clock(_now_epoch)
             except Exception:
                 try:
-                    _now_epoch = float(time.mktime(time.localtime()))
-                    varinit.currenttime = _now_epoch
+                    _now_epoch = int(time.mktime(time.localtime()))
+                    _sync_departure_clock(_now_epoch)
                 except Exception:
-                    _now_epoch = 0.0
-        difference = _converttime(all["expected"]) - _now_epoch
+                    _now_epoch = 0
+        # CircuitPython floats cannot represent current epoch seconds precisely.
+        # Subtract integer timestamps before any floating-point arithmetic.
+        difference = int(_converttime(all["expected"])) - _now_epoch
         if difference < 0: continue
         minsleft = str(round(difference / 60))
         if int(minsleft[:2]) > offset:
@@ -1242,6 +1273,7 @@ def get_departure(num = "1", dataout = None, reuse_raw=False):
         return _status(_status_label("data_error", "Data error"))
       varinit.cached_departure_data[num] = data
     try:
+        _advance_departure_clock()
         dataout = []
         print("■", varinit.settings["stations"][num]["mystation"], varinit.settings["stations"][num]["siteid"])
         if not any(int(varinit.settings["stations"][num].get(t, 0)) for t in varinit.traffic_dict):
@@ -1497,6 +1529,7 @@ def reset_classic_scroll_pacing(reset_baseline=False):
     varinit.shared["classic_scroll_setting"] = int(varinit.settings.get("scroll", 0))
 
 def clock_string():
+    _advance_departure_clock()
     t = time.localtime(varinit.currenttime)
     def _z(n):
         s = str(n)
@@ -1576,7 +1609,7 @@ MSG_ROW_MARK = "__msg__"
 
 # List ticker uses the bounded main bitmap, not an overlapping display layer.
 _list_ticker = {'identity': None, 'messages': [], 'fetched': -100000, 'index': 0, 'bitmap': None, 'x': 0, 'next': 0, 'active': False}
-_list_fetch = {'identity': None, 'cursor': 0, 'clock_at': None}
+_list_fetch = {'identity': None, 'cursor': 0}
 
 
 def _list_layout_rows():
@@ -1728,15 +1761,6 @@ def prepare_list_data(mini=False, half=False, allow_messages=True):
         for i,num in enumerate(nums):
             prepared[i+1] = reformat_data(get_departure(num=num))
     else:
-        # Advance only whole seconds since the last actual clock update. Keep
-        # the epoch integer for CircuitPython time.localtime(). A new HTTP
-        # Date replaces this estimate, rather than adding elapsed time twice.
-        now = time.monotonic()
-        last = _list_fetch.get('clock_at')
-        if last is not None and isinstance(varinit.currenttime,(int,float)):
-            elapsed = int(max(0,now-last))
-            varinit.currenttime = int(varinit.currenttime) + elapsed
-            _list_fetch['clock_at'] = last + elapsed
         target = _list_fetch['cursor'] % len(nums)
         order = list(range(len(nums))) if fresh else [target] + [i for i in range(len(nums)) if i != target]
         for i in order:
