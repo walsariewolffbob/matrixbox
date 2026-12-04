@@ -1,185 +1,182 @@
-
-import random
+"""sl_classic presentation; shared data and messages come from functions.py."""
 import time
+import random
+import functions
+import varinit
+_state = {}
 
-from skin_engine.base import BaseRenderer
-from .implementation import SlClassicSkin
+def _custom_scroll_available():
+    if not int(functions.varinit.settings.get('custom_scroll_show', 0)):
+        return False
+    return bool(str(functions.varinit.settings.get('custom_scroll_text', '')).strip())
 
+def _reset_scroll_pacing(reset_baseline=False):
+    functions.varinit.shared['classic_scroll_last_step'] = time.monotonic()
+    if reset_baseline:
+        functions.varinit.shared['classic_scroll_interval'] = 0
+    functions.varinit.shared['classic_scroll_setting'] = int(functions.varinit.settings.get('scroll', 0))
 
-class SlClassicRenderer(BaseRenderer):
-    renderer_id = 'sl_classic'
-    display_name = 'SL Classic'
-    implemented = True
+def _draw_departures(departures):
+    _departure_text = functions.reformat_data(departures)
+    if _custom_scroll_available():
+        _custom_text = str(functions.varinit.settings.get('custom_scroll_text', '')).strip()
+        _position = int(functions.varinit.settings.get('custom_scroll_position', 0))
+        _third_gap = max(1, functions.varinit.if_long // 3)
+        if _position == 1:
+            _custom_end = functions.renderstring(_custom_text, large=True)
+            _departure_start = _custom_end + _third_gap
+            _ticker_end = functions.renderstring(_departure_text, large=True, start_x=_departure_start)
+            print('CUSTOM SCROLL prepended:', _custom_text)
+        elif _position == 2:
+            _parts = _departure_text.split('         ', 1)
+            _first_departure = _parts[0]
+            _remaining_departures = _parts[1] if len(_parts) > 1 else ''
+            _first_end = functions.renderstring(_first_departure, large=True)
+            _custom_start = _first_end + _third_gap
+            _custom_end = functions.renderstring(_custom_text, large=True, start_x=_custom_start)
+            if _remaining_departures:
+                _remaining_start = _custom_end + _third_gap
+                _ticker_end = functions.renderstring(_remaining_departures, large=True, start_x=_remaining_start)
+            else:
+                _ticker_end = _custom_end
+            print('CUSTOM SCROLL after first:', _custom_text)
+        else:
+            _departure_end = functions.renderstring(_departure_text, large=True)
+            _custom_start = _departure_end + functions.varinit.if_long
+            _ticker_end = functions.renderstring(_custom_text, large=True, start_x=_custom_start)
+            print('CUSTOM SCROLL appended:', _custom_text)
+        return _ticker_end + functions.varinit.if_long
+    return functions.renderstring(_departure_text, large=True)
 
-    def __init__(self):
-        super().__init__()
-        self.scroll_position = 0
-        self.scroll_width = 0
-        self.message_active = False
-        self.built = False
-        self.skin = None
-
-    def enter(self, context):
-        super().enter(context)
-        self.scroll_position = 0
-        self.scroll_width = 0
-        self.message_active = False
-        self.built = False
-        services = self._services(context)
-        self.skin = SlClassicSkin(services)
-
-    @staticmethod
-    def _copy_departures(departures):
-        if not isinstance(departures, list):
-            return departures
-        copied = []
-        for row in departures:
-            copied.append(list(row) if isinstance(row, list) else row)
-        return copied
-
-    @staticmethod
-    def _services(context):
-        services = getattr(context, 'services', None)
-        if services is None and isinstance(context, dict):
-            services = context.get('services')
-        if services is None:
-            raise ValueError('SL Classic renderer requires context.services')
-        return services
-
-    def prepare_data(self, context, allow_messages=True):
-        services = self._services(context)
-
-        if allow_messages and services.shared['nightcount'] < 2:
-            now = time.monotonic()
-            if now > services.ad_timer + services.ad_delay_minutes * 60:
-                try:
-                    ad = services.ad_message()
-                    if ad:
-                        services.active_message = True
-                        return [['1', ad, '***', '', '']]
-                except Exception as exc:
-                    print('VIEW Classic ad skipped:', exc)
-
-            try:
-                disruption_due = (
-                    now > services.disruption_timer()
-                    + services.scroll_delay_seconds()
-                )
-                show_msgs = int(services.settings.get('show_msgs', 0))
-                operator = services.settings['stations']['1']['operator']
-                if disruption_due and show_msgs and operator in ('sl', 'vt'):
-                    try:
-                        message = services.get_deviations()
-                    except Exception:
-                        message = ' '
-                    services.mark_disruption_cycle(now)
-                    services.set_deviations_timer(now)
-                    services.active_message = True
-                    return [['1', message, '***', '', '']]
-            except Exception:
-                pass
-
-        services.active_message = False
-        return services.get_departure()
-
-    def build(self, departures, context):
-        services = self._services(context)
-        data = self._copy_departures(departures)
-
-        
-        
-        
-        _message_frame = bool(services.active_message)
-        if not _message_frame:
-            services.cls(services.top)
-        services.cls(services.bottom)
-        services.set_current_font(0)
-        services.top_group.y = 0
-        services.middle_group.y = 16
-        services.bottom_group.y = 32
-        services.top_group.x = 0
-        services.bottom_group.x = 0
-        services.middle_group.x = services.display_width
-
-        if self.skin is None:
-            self.skin = SlClassicSkin(services)
-        self.scroll_width = self.skin.render(data)
-        self.scroll_position = services.display_width
-        self.message_active = bool(services.active_message)
-        self.built = True
-        self.skin.reset_scroll_pacing()
-
-        return {
-            'scroll_width': self.scroll_width,
-            'scroll_position': self.scroll_position,
-        }
-
-    def after_build(self, context):
-        services = self._services(context)
-        services.set_scroll_extent(self.scroll_width)
-        services.shared['scroll_timer'] = (
-            time.monotonic() + random.randint(0, 10)
-        )
-        return True
-
-    def tick(self, now, context):
-        if not self.built:
+def _scroll_step(refresh_times):
+    now = time.monotonic()
+    scroll_setting = int(functions.varinit.settings.get('scroll', 0))
+    if int(functions.varinit.shared.get('classic_scroll_setting', scroll_setting)) != scroll_setting:
+        _reset_scroll_pacing(reset_baseline=True)
+        now = time.monotonic()
+    last = float(functions.varinit.shared.get('classic_scroll_last_step', 0) or 0)
+    message_active = _custom_scroll_available() or bool(bool(functions.varinit.active_message))
+    baseline = float(functions.varinit.shared.get('classic_scroll_interval', 0) or 0)
+    if not last:
+        functions.varinit.shared['classic_scroll_last_step'] = now
+        last = now
+    elapsed = max(0, now - last)
+    if message_active and baseline > 0:
+        if elapsed < baseline:
             return False
-
-        services = self._services(context)
-        refresh_times = getattr(context, 'classic_refresh_times', 2)
-        self.skin.scroll_step(refresh_times)
-        self.scroll_position = services.middle_group.x
-
-        
-        
-        
-        
-        
-        if services.middle_group.x < -self.scroll_width:
-            
-            
-            if bool(services.active_message):
-                return 'rebuild'
-
-            try:
-                _update_delay = float(services.updatedelay)
-            except (TypeError, ValueError):
-                _update_delay = 20.0
-            try:
-                _scroll_timer = float(services.shared.get('scroll_timer', 0) or 0)
-            except (TypeError, ValueError):
-                _scroll_timer = 0.0
-
-            if now > _scroll_timer + _update_delay:
-                return 'rebuild'
-
-            
-            
-            
-            
-            services.middle_group.x = services.display_width
-            self.scroll_position = services.display_width
-            self.skin.reset_scroll_pacing()
-            return True
-
-        
-        if (not self.skin.custom_scroll_available()
-                and not bool(services.active_message)
-                and now > float(services.shared.get('scroll_timer', 0) or 0)
-                        + float(services.updatedelay)
-                and services.shared['loop_counter'] >= 0):
-            return 'rebuild'
-
+        steps = max(1, min(3, int(elapsed / baseline)))
+        functions.varinit.tg2.x -= steps
+        functions.refresh(refresh_times)
+        functions.varinit.shared['classic_scroll_last_step'] = last + steps * baseline
         return True
+    functions.varinit.tg2.x -= 1
+    _refresh_started = time.monotonic()
+    functions.refresh(refresh_times)
+    _refresh_finished = time.monotonic()
+    measured = max(0.001, _refresh_finished - _refresh_started)
+    old = baseline
+    if old <= 0:
+        functions.varinit.shared['classic_scroll_interval'] = measured
+    else:
+        functions.varinit.shared['classic_scroll_interval'] = old * 0.85 + measured * 0.15
+    functions.varinit.shared['classic_scroll_last_step'] = _refresh_finished
+    return True
 
-    def exit(self, context):
-        self.built = False
-        self.scroll_position = 0
-        self.scroll_width = 0
-        self.message_active = False
-        self.skin = None
-        super().exit(context)
+def _reset_state():
+    _state['scroll_position'] = 0
+    _state['scroll_width'] = 0
+    _state['message_active'] = False
+    _state['built'] = False
 
+def _enter():
+    _state['scroll_position'] = 0
+    _state['scroll_width'] = 0
+    _state['message_active'] = False
+    _state['built'] = False
 
-Renderer = SlClassicRenderer
+def _copy_departures(departures):
+    if not isinstance(departures, list):
+        return departures
+    copied = []
+    for row in departures:
+        copied.append(list(row) if isinstance(row, list) else row)
+    return copied
+
+def _build(departures):
+    data = _copy_departures(departures)
+    _message_frame = bool(bool(functions.varinit.active_message))
+    if not _message_frame:
+        functions.cls(functions.top)
+    functions.cls(functions.bottom)
+    setattr(varinit, 'currentfont', 0)
+    functions.varinit.tg1.y = 0
+    functions.varinit.tg2.y = 16
+    functions.varinit.tg3.y = 32
+    functions.varinit.tg1.x = 0
+    functions.varinit.tg3.x = 0
+    functions.varinit.tg2.x = functions.varinit.if_long
+    _state['scroll_width'] = _draw_departures(data)
+    _state['scroll_position'] = functions.varinit.if_long
+    _state['message_active'] = bool(bool(functions.varinit.active_message))
+    _state['built'] = True
+    _reset_scroll_pacing()
+    return {'scroll_width': _state['scroll_width'], 'scroll_position': _state['scroll_position']}
+
+def _after_build():
+    setattr(varinit, 'scrollsum', _state['scroll_width'])
+    functions.varinit.shared['scroll_timer'] = time.monotonic() + random.randint(0, 10)
+    return True
+
+def _tick(now):
+    if not _state['built']:
+        return False
+    refresh_times = functions.classic_refresh_times
+    _scroll_step(refresh_times)
+    _state['scroll_position'] = functions.varinit.tg2.x
+    if functions.varinit.tg2.x < -_state['scroll_width']:
+        if bool(bool(functions.varinit.active_message)):
+            return 'rebuild'
+        try:
+            _update_delay = float(functions.updatedelay)
+        except (TypeError, ValueError):
+            _update_delay = 20.0
+        try:
+            _scroll_timer = float(functions.varinit.shared.get('scroll_timer', 0) or 0)
+        except (TypeError, ValueError):
+            _scroll_timer = 0.0
+        if now > _scroll_timer + _update_delay:
+            return 'rebuild'
+        functions.varinit.tg2.x = functions.varinit.if_long
+        _state['scroll_position'] = functions.varinit.if_long
+        _reset_scroll_pacing()
+        return True
+    if not _custom_scroll_available() and (not bool(bool(functions.varinit.active_message))) and (now > float(functions.varinit.shared.get('scroll_timer', 0) or 0) + float(functions.updatedelay)) and (functions.varinit.shared['loop_counter'] >= 0):
+        return 'rebuild'
+    return True
+
+def _exit():
+    _state['built'] = False
+    _state['scroll_position'] = 0
+    _state['scroll_width'] = 0
+    _state['message_active'] = False
+_reset_state()
+
+def on_enter():
+    _enter()
+    return time.monotonic()
+
+def render():
+    _build(functions.prepare_scroll_data(allow_messages=functions.skin_allow_messages))
+    _after_build()
+
+def animate_tick():
+    return _tick(time.monotonic())
+
+def on_exit():
+    _exit()
+
+def refresh_settings():
+    pass
+
+def message_active():
+    return bool(varinit.active_message)

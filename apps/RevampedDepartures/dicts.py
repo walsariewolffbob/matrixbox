@@ -135,7 +135,7 @@ settingstoml = {"password": "PASSWORD",
             "mini":"0",
             "msg": "MSG",
             "brightness": "BRIGHTNESS",
-            "listmode": "LISTMODE",
+            "skin": "SKIN",
             "reset": "RESET",
             "maxdest": "MAXDEST",
             "scroll": "SCROLL", 
@@ -164,10 +164,13 @@ settingstoml = {"password": "PASSWORD",
             }
 
 settingstxt = {"password": "none",
+            "data_host": "", "data_port": 90, "keep_departures_on_timeout": 0,
+            "dk_api_key": "", "list_disruption_ticker": 0, "stagger_fetch": 0,
+            "list_custom_scroll_show": 0, "list_custom_scroll_text": "",
             "mystation": "",
             
             "brightness": 0,
-            "listmode": 0,
+            
             "rotation":0,
             
             "maxdest": 5,
@@ -386,6 +389,7 @@ language = {"se":{"settings":{"connected":"Ansluten",
                       
                       "display":{"your_settings":"Inställningar:      ",
                                  "no_more_departures":"Inga avgångar",
+                                 "no_connection":"Ingen anslutning", "data_error":"Datafel", "search_station":"Sök station", "select_traffic":"Välj trafikslag",
                                  "check_connection":"Kontrollera din anslutning",
                                  "north_south":"Norr- och södergående",
                                  "north":"Norrgående",
@@ -400,6 +404,7 @@ language = {"se":{"settings":{"connected":"Ansluten",
                                  "hiding":"Döljer avg. inom ",
 
                                  "connect_to":"Anslut till WIFI: ",
+                                 "wifi_step1":"1. Anslut till WiFi", "wifi_step2":"2. Besök", "loading_departures":"Hämtar avgångar...",
                                  "password_2":"Lösenord: ",
                                  "go_to":"Besök: ",
                                  "settings":"Inställningar: ",
@@ -523,6 +528,7 @@ language = {"se":{"settings":{"connected":"Ansluten",
                       
                       "display":{"your_settings":"Your settings:        ",
                                  "no_more_departures":"No departures",
+                                 "no_connection":"No connection", "data_error":"Data error", "search_station":"Search station", "select_traffic":"Select traffic type",
                                  "check_connection":"Check your connection",
                                  "north_south":"North and southbound",
                                  "north":"Northbound",
@@ -538,6 +544,7 @@ language = {"se":{"settings":{"connected":"Ansluten",
                                  
 
                                  "connect_to":"Connect to WIFI: ",
+                                 "wifi_step1":"1. Connect to WiFi", "wifi_step2":"2. Browse to", "loading_departures":"Loading departures...",
                                  "password_2":"Password: ",
                                  "go_to":"Visit: ",
 

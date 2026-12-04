@@ -1,14 +1,9 @@
 import os
 import sys
 
-try:
-    from skin_engine.registry import resync_skins
-    resync_skins(reload_modules=True)
-except Exception as _skin_sync_error:
-    print('SKIN registry resync failed:', repr(_skin_sync_error))
-
+import skinloader
+skinloader.resync_skins()
 import functions
-from view_controller import controller
 from __main__ import *
 stop_wifi = True
 from functions import *
@@ -29,20 +24,15 @@ delay = version_delay()
 
 from functions import refresh
 disp_init()
-if varinit.display.width <= 64:
-    _list_mode = functions.skin_mode('list')
-    if _list_mode is not None:
-        varinit.settings['listmode'] = _list_mode
-_active_view_mode = int(varinit.settings.get('listmode', 0))
-_classic_refresh_times = int(delay + varinit.settings['scroll']) + 1 * (delay * 2)
-controller.activate_mode(
-    _active_view_mode,
-    functions,
-    classic_refresh_times=_classic_refresh_times,
-    splash=False,
-    source='startup',
-)
-_active_view_mode = int(varinit.settings.get('listmode', _active_view_mode))
+# Convert old settings once; all subsequent runtime decisions use skin IDs.
+if skinloader.migrate_settings(varinit.settings):
+    functions.savesettings()
+_active_view_id = functions.get_skin()
+functions.classic_refresh_times = int(delay + varinit.settings['scroll']) + delay * 2
+if wifi.radio.connected:
+    functions.station_loading_splash(startup=True)
+skinloader.activate(_active_view_id, splash=False)
+_active_view_id = functions.get_skin()
 varinit.shared['force_view_rebuild'] = 0
 try:
     if wifi.radio.connected == True:
@@ -77,30 +67,20 @@ while not varinit.exit:
         if x:
             ampule.listen(socket)
             check_button()
-        _requested_mode = int(varinit.settings.get('listmode', 0))
+        _requested_id = functions.get_skin()
         _rebuild_requested = int(varinit.shared.get('force_view_rebuild', 0))
-
-        if _requested_mode != _active_view_mode or _rebuild_requested:
-            _view_changed = (_requested_mode != _active_view_mode)
-            _splash_rebuild = (_rebuild_requested == 2)
+        if _requested_id != _active_view_id or _rebuild_requested:
+            _view_changed = _requested_id != _active_view_id
             varinit.shared['force_view_rebuild'] = 0
-
-            _classic_refresh_times = int(delay + varinit.settings['scroll']) + 1 * (delay * 2)
+            functions.classic_refresh_times = int(delay + varinit.settings['scroll']) + delay * 2
             if _view_changed:
-                controller.activate_mode(
-                    _requested_mode,
-                    functions,
-                    classic_refresh_times=_classic_refresh_times,
-                    splash=True,
-                    source='view-change',
-                )
-                _active_view_mode = int(varinit.settings.get('listmode', _requested_mode))
+                skinloader.activate(_requested_id, splash=True, apply_defaults=True)
             else:
-                if _splash_rebuild:
+                if _rebuild_requested == 2:
                     view_switch_loading(2.0)
-                controller.rebuild_active(functions, allow_messages=False)
+                skinloader.refresh_settings()
+            _active_view_id = functions.get_skin()
             varinit.shared['scroll_timer'] = time.monotonic()
             continue
-
-        controller.tick(time.monotonic())
-        _active_view_mode = int(varinit.settings.get('listmode', _active_view_mode))
+        skinloader.animate_tick()
+        _active_view_id = functions.get_skin()

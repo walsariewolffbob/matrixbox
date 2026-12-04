@@ -16,8 +16,7 @@ def mkhtml(checknet=0, version_message=False, reset_message=0):
         varinit.version_msg = version_message
 
     if checknet and not varinit.saving_state:
-        functions.sysprint(dicts.language[varinit.settings["language"]]["display"]["select_network"], 10, cls=topbottom, shading=True)
-        functions.sysprint(dicts.language[varinit.settings["language"]]["display"]["save"], 11, shading=False)
+        functions.screen_message(functions.prompt_text(dicts.language[varinit.settings["language"]]["display"]["select_network"]), color1=True)
 
     if reset_message:
         functions.sysprint(dicts.language[varinit.settings["language"]]["display"]["reboot"], 10, cls=topbottom)
@@ -87,8 +86,7 @@ def huvudsidan(request):
                 
                 datastr = """<option value=""" + "\"" + "0" +  "\"" + """>""" + varinit.dicts.language[varinit.settings["language"]]["display"]["select_station"] + """</option>"""
 
-                data  = functions.fetch_data("data.t-skylt.se", 90, "/search_stop?country=" + varinit.settings["stations"][num]["country"] + "&operator=" + varinit.settings["stations"][num]["operator"] + "&station=" + request.params["sstring"])
-                data = json.loads(data)                  
+                data = functions.search_stop(num, request.params["sstring"])                  
                 try:
                     for stations in data:
                         datalist.append((stations, data[stations]))
@@ -100,7 +98,7 @@ def huvudsidan(request):
                         datastr += """<option value=""" + "\"" + siteid +  "\"" + """>""" + name + """</option>"""
                     try: 
                         varinit.settings["siteid"] = "000"
-                        print(varinit.settings)
+                        print({k:v for k,v in varinit.settings.items() if k != "dk_api_key"})
                     except Exception as e:
                         print(e)
                     
@@ -148,7 +146,7 @@ def huvudsidan(request):
 
 @ampule.route("/", method="GET")
 def huvudsidan(request):
-    print(request.params)
+    if "dk_api_key" not in request.params: print(request.params)
     num = varinit.screen_selector
 
 
@@ -242,13 +240,62 @@ def huvudsidan(request):
             varinit.settings["stations"][num]["mystation"] = str(varinit.datadict[station_decoded]).split(",")[0].split("(")[0]
         except: pass
         print("New: ------ ", request.params["newstation"])
-        functions.cls(topbottom), functions.cls(top), functions.cls(bottom)
-        functions.sysprint(functions.LOGO_CHAR + varinit.settings["stations"][num]["mystation"],0, _refresh=True, ontop=True)
         try: varinit.settings["stations"][num]["siteid"] = request.params["newstation"]
         except: pass
-        functions.reset_scroll(_delay=1)
+        functions.station_loading_splash(num)
+        functions.request_view_rebuild(reset_timing=True)
         return (200, {}, "")
     
+    elif "dk_api_key" in request.params:
+        key = str(request.params['dk_api_key']).strip()
+        if len(key)>128 or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~' for c in key):
+            return (400, {}, 'Invalid API key')
+        varinit.settings['dk_api_key'] = key
+        varinit.cached_departure_data.clear()
+        varinit.use_cached_data = False
+        functions.request_view_rebuild()
+        return (200, {}, '')
+    elif "list_scroll_content" in request.params:
+        mode = str(request.params.get("list_scroll_content", "none"))
+        if mode not in ("none", "disruptions", "custom"):
+            return (400, {}, "Invalid scroll mode")
+        varinit.settings["list_custom_scroll_show"] = int(mode == "custom")
+        varinit.settings["list_disruption_ticker"] = int(mode == "disruptions")
+        if functions.get_skin() == "list": functions.request_view_rebuild()
+        return (200, {}, "")
+    elif "list_custom_scroll_text" in request.params:
+        v = str(request.params["list_custom_scroll_text"])
+        for a in html_decode: v = v.replace(a, html_decode[a])
+        varinit.settings["list_custom_scroll_text"] = v
+        if functions.get_skin() == "list": functions.request_view_rebuild()
+        return (200, {}, "")
+    elif "list_disruption_ticker" in request.params or "stagger_fetch" in request.params:
+        key = 'list_disruption_ticker' if 'list_disruption_ticker' in request.params else 'stagger_fetch'
+        varinit.settings[key] = 1-int(varinit.settings.get(key,0))
+        if key == 'list_disruption_ticker' and varinit.settings[key]: varinit.settings['list_custom_scroll_show'] = 0
+        functions.request_view_rebuild()
+        return (200, {}, '')
+    elif "keep_departures_on_timeout" in request.params:
+        varinit.settings['keep_departures_on_timeout'] = 1-int(varinit.settings.get('keep_departures_on_timeout',0))
+        if not varinit.settings['keep_departures_on_timeout']: functions.clear_connection_warning()
+        functions.request_view_rebuild()
+        return (200, {}, '')
+    elif "data_server" in request.params:
+        value = request.params["data_server"]
+        for a in html_decode: value = value.replace(a, html_decode[a])
+        # ampule versions differ in whether query values are URL-decoded.
+        value = value.replace("%3A", ":").replace("%3a", ":").replace("%2F", "/").replace("%2f", "/").replace("%20", " ")
+        try:
+            host, port = functions.parse_data_server(value)
+        except ValueError:
+            functions.gui_notify("Invalid data server. Use host or host:port.", "error")
+            return (400, {}, "Invalid data server")
+        varinit.settings["data_host"], varinit.settings["data_port"] = host, port
+        varinit.cached_departure_data.clear()
+        varinit.deviations_list = []
+        varinit.use_cached_data = False
+        functions.request_view_rebuild()
+        return (200, {}, "")
     elif "ssid" in request.params:
         varinit.settings["ssid"] = request.params["ssid"]
         for a in html_decode:
@@ -274,7 +321,7 @@ def huvudsidan(request):
         x = json.dumps(functions.wifi.radio.connected)
         return (200, {}, x)
     elif "save" in request.params:
-        functions.savesettings()
+        if functions.savesettings(): functions.gui_notify("Settings saved")
         x = json.dumps(functions.wifi.radio.connected)
         return (200, {}, x)
     elif "show_msgs" in request.params:
@@ -382,12 +429,11 @@ def huvudsidan(request):
         if _station_mode == 1:
             
             
-            _old_view = int(varinit.settings.get("listmode", 0))
-            _list_view = functions.skin_mode("list")
+            _old_view = functions.get_skin()
+            _list_view = "list"
             if _list_view is not None:
-                varinit.settings["listmode"] = _list_view
+                functions.set_skin("list")
             varinit.settings["maxdest"] = 5
-            varinit.settings["dest_scroll"] = 0
             if varinit.if_long <= 128:
                 varinit.settings["multi_station_columns"] = 2
             else:
@@ -470,15 +516,31 @@ def huvudsidan(request):
         functions.colors()
         functions.request_view_rebuild()
         return (200, {}, "")
-    elif "listmode" in request.params:
+    elif "skin" in request.params:
         try:
             # The rendered View selector is already filtered to compatible
             # registered skins. Do not re-impose legacy physical-size gates
             # here: they prevented valid 128x64 (2X) skins from ever starting.
-            functions.request_view_change(int(request.params["listmode"]))
+            functions.request_view_change(request.params["skin"])
         except Exception as e:
             print("VIEW selection error:", e)
         return (200, {}, "")
+    elif any(key in request.params for key in ('ubahn_countdown_style', 'vbz_color', 'dsa_layout')):
+        controls = functions.active_skin_manifest().get('web_controls', {}) or {}
+        for key, allowed in (('ubahn_countdown_style', (0, 1)), ('vbz_color', (0, 1)), ('dsa_layout', (1, 2))):
+            if key not in request.params:
+                continue
+            try:
+                value = int(request.params[key])
+                if not controls.get(key) or value not in allowed:
+                    return (400, {}, '')
+                if key == "vbz_color" and value == 1 and str(varinit.settings["stations"][num].get("country", "")).lower() != "ch" and str(varinit.settings["stations"][num].get("operator", "")).lower() != "sl":
+                    return (400, {}, "Color mode is available for Switzerland and SL only")
+                varinit.settings[key] = value
+            except (TypeError, ValueError):
+                return (400, {}, '')
+        functions.request_view_rebuild()
+        return (200, {}, '')
     elif "dlr_scroll_content" in request.params:
         mode = str(request.params.get("dlr_scroll_content", "none")).lower()
         if mode not in ("none", "disruptions", "custom"):
@@ -569,10 +631,9 @@ def huvudsidan(request):
         functions.request_view_rebuild()
         return (200, {}, "")
     elif "night_bus_highlight" in request.params:
-        
-        
-        
-        
+        # A disabled control must also be enforced on the server.
+        if str(varinit.settings["stations"][num].get("operator", "")).lower() != "sl":
+            return (400, {}, "Night bus highlighting is available for SL only")
         try:
             _night_mode = int(request.params["night_bus_highlight"])
         except:
@@ -580,9 +641,6 @@ def huvudsidan(request):
         if _night_mode not in (0, 1, 2):
             _night_mode = 0
         varinit.settings["night_bus_highlight"] = _night_mode
-
-        
-        
         varinit.use_cached_data = True
         varinit.shared["scroll_timer"] = 0
         varinit.shared["loop_counter"] = 0
@@ -596,6 +654,10 @@ def huvudsidan(request):
         return (200, {}, "")
     elif "font_size" in request.params:
         fs = request.params.get("font_size", "small")
+        if varinit.if_long <= 64 or functions.get_skin() != "list" or int(varinit.settings.get("station_selection_mode", varinit.settings.get("multiple", 0))) == 1:
+            return (400, {}, "Font size is not configurable in this view")
+        if fs not in ("mini", "small", "large"):
+            return (400, {}, "Invalid font size")
         varinit.settings["mini"] = 1 if fs == "mini" else 0
         varinit.settings["large_list"] = 1 if fs == "large" else 0
         functions.colors()
@@ -629,11 +691,14 @@ def huvudsidan(request):
         functions.request_view_rebuild()
         return (200, {}, "")
     elif "dest_scroll" in request.params:
-        _combined = int(varinit.settings.get("station_selection_mode", 1 if int(varinit.settings.get("multiple", 0)) else 0)) == 1
-        if _combined:
-            varinit.settings["dest_scroll"] = 0
-        else:
-            varinit.settings["dest_scroll"] = 1 - int(varinit.settings.get("dest_scroll", 0))
+        if functions.get_skin() in ("ubahn", "vbz"):
+            return (400, {}, "Destination scrolling is not supported by this skin")
+        value = request.params.get("dest_scroll", "switch")
+        if value == "switch":
+            value = str(1 - int(varinit.settings.get("dest_scroll", 0)))
+        if value not in ("0", "1"):
+            return (400, {}, "Invalid long destination setting")
+        varinit.settings["dest_scroll"] = int(value)
         functions.request_view_rebuild()
         return (200, {}, "")
     elif "invert" in request.params: 
@@ -722,9 +787,9 @@ def huvudsidan(request):
         varinit.if_tall = varinit.display.height
         varinit.rotated = new_r in (90, 270)
         if varinit.rotated:
-            _list_view = functions.skin_mode("list")
+            _list_view = "list"
             if _list_view is not None:
-                varinit.settings["listmode"] = _list_view
+                functions.set_skin("list")
         functions.colors()
         functions.switch(force=True)
         return (200, {}, "")
@@ -765,8 +830,7 @@ def search_station(request):
         except: return (200, {}, "")
     datastr = '<option value="0">' + varinit.dicts.language[varinit.settings["language"]]["display"]["select_station"] + '</option>'
     try:
-        data = functions.fetch_data("data.t-skylt.se", 90, "/search_stop?country=" + varinit.settings["stations"][num]["country"] + "&operator=" + varinit.settings["stations"][num]["operator"] + "&station=" + sstring)
-        data = json.loads(data)
+        data = functions.search_stop(num, sstring)
         datalist = []
         for stations in data:
             datalist.append((stations, data[stations]))
@@ -961,11 +1025,11 @@ def execute_command(request):
 
 @ampule.route('/settings')
 def _settings(request):
-    return (200, {}, str(varinit.settings))
+    return (200, {}, str({k:v for k,v in varinit.settings.items() if k != "dk_api_key"}))
 
 @ampule.route('/generate_204')
 def _android(request):
-    print(varinit.settings)
+    print({k:v for k,v in varinit.settings.items() if k != "dk_api_key"})
     return (204, {}, "")
 
 @ampule.route('/check_network_status')
@@ -1008,3 +1072,6 @@ def webinterface(request):
     
 
     return (200, {}, """<meta http-equiv="refresh" content="0; url=../" />""")
+
+# Register embedded store routes once; network access waits for the store page.
+import skinstore_web

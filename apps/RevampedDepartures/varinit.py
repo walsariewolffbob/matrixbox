@@ -63,7 +63,7 @@ settings = {}
 
 version = None
 try:
-    from skin_engine.versioning import find_version_marker
+    from skinloader import find_version_marker
     version, version_marker = find_version_marker('.')
     if version_marker:
         with open(version_marker) as f:
