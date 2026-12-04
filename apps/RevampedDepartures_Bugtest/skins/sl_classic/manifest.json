@@ -1,0 +1,53 @@
+{
+  "id": "sl_classic",
+  "name": "SL Classic",
+  "manifest_version": 1,
+  "requires_departurebox": "0.3.0",
+  "optimized_display_sizes": [
+    "128x32",
+    "192x32"
+  ],
+  "departure_count": 4,
+  "supports_tick": true,
+  "data_format": "classic_ticker",
+  "supported_display_sizes": [
+    "128x32",
+    "192x32"
+  ],
+  "defaults": {
+    "maxdest": 4,
+    "clocktime": 0,
+    "list_line_display": 1,
+    "dlr_scroll_delay": 60
+  },
+  "combined_defaults": {},
+  "reset_disruption_timer_on_enter": true,
+  "capabilities": {
+    "custom_scroll": true,
+    "custom_scroll_position": true,
+    "scroll_speed": true,
+    "clock": false,
+    "line_minute_colour": false,
+    "clock_extra": false,
+    "message_interval": false
+  },
+  "web_controls": {
+    "scroll_text": true,
+    "scroll_selector": true,
+    "custom_text_requires_custom_mode": true,
+    "message_interval": false,
+    "message_interval_custom": false,
+    "scroll_position": true,
+    "scroll_speed": true,
+    "clock": false,
+    "clock_extra": false,
+    "line_minute_colour": false,
+    "line_display_default": 1
+  },
+  "show_in_view_menu": true,
+  "label": "SL Classic",
+  "version": "1.2",
+  "files": [
+    "renderer.py"
+  ]
+}
