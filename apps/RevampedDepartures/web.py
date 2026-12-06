@@ -173,12 +173,11 @@ PAGE_TPL = """<!DOCTYPE html>
 <table class="advanced-table">
 <tr><td><b>{T_LINE_LENGTH}</b></td><td><input type="text" id="line_length" class="form-control" style="width:80px;display:inline" placeholder="{LINE_LENGTH_VAL}" data-p="line_length" data-e="blur"><br><small>{T_LINE_LENGTH_HELP}</small></td></tr>
 </table>
-<div class="advanced-button-row"><label class="control-label" style="margin-bottom:6px">Long destinations</label>{DEST_SCROLL_INLINE}</div>
 <table class="advanced-table">
 <tr><td><b>Strip from destination</b></td><td><input type="text" id="strip_dest" class="form-control" style="width:160px;display:inline" placeholder="{STRIP_DEST_VAL}" data-p="strip_dest" data-e="blur" data-enc="1"></td></tr>
 <tr><td><b>Dest. abbreviations</b></td><td><input type="text" id="dest_abbrev" class="form-control" style="width:160px;display:inline" value="{DEST_ABBREV_VAL}" data-p="dest_abbrev" data-e="blur" data-enc="1"></td></tr>
-<tr><td><b>{T_MINS}</b></td><td><input type="text" id="mins" class="form-control" style="width:160px;display:inline" placeholder="{MINS_VAL}" data-p="mins" data-e="blur" data-enc="1"></td></tr>
-<tr><td><b>Now text</b></td><td><input type="text" id="now_text" class="form-control" style="width:160px;display:inline" placeholder="{NOW_TEXT_VAL}" data-p="now_text" data-e="blur" data-enc="1"></td></tr>
+<tr><td><b>{T_MINS}</b></td><td><input type="text" id="mins" class="form-control" style="width:160px;display:inline" value="{MINS_VAL}" data-p="mins" data-e="blur" data-enc="1"></td></tr>
+<tr><td><b>Now text</b></td><td>{NOW_STYLE_SEG}<br><input type="text" id="now_text" class="form-control" style="width:160px;display:inline;margin-top:5px" value="{NOW_TEXT_VAL}" data-p="now_text" data-e="blur" data-enc="1"{NOW_DISABLED}></td></tr>
 </table>
 {XS_LINE_ID_CHK}
 </details>
@@ -198,8 +197,8 @@ function updatePortedControls(){
 var st=STN[selectedStation],swiss=!!(st&&(String(st.co).toLowerCase()==='ch'||String(st.op).toLowerCase()==='sl'));
 var vb=document.getElementById('vbz_color');
 if(vb){vb.style.opacity=swiss?'1':'.35';vb.querySelectorAll('button').forEach(function(b){b.disabled=!swiss;b.classList.toggle('on',b.dataset.v===(swiss?vb.dataset.preference:'0'));});}
-var sc=document.getElementById('DEST_SCROLL'),skin=document.getElementById('skin');
-if(sc){var locked=!!(skin&&(skin.value==='ubahn'||skin.value==='vbz'));sc.style.opacity=locked?'.35':'1';sc.querySelectorAll('button').forEach(function(b){b.disabled=locked;b.classList.toggle('on',b.dataset.v===(locked?'0':sc.dataset.preference));});}
+var skin=document.getElementById('skin'),mode=skin?String(skin.value):{ACTIVE_SKIN};
+document.querySelectorAll('.dest-scroll-option').forEach(function(row){var c=(VIEW_PROFILES[mode]||{}).controls||{};row.style.display=c.long_destinations&&((row.dataset.placement==='card')===!!c.line_minute_colour)?'':'none';var sc=row.querySelector('.seg');sc.querySelectorAll('button').forEach(function(b){b.disabled=false;b.classList.toggle('on',b.dataset.v===sc.dataset.preference);});});
 }
 function setPortedOption(el){
 if(el.disabled)return;var p=el.parentNode,v=el.dataset.v;
@@ -225,7 +224,7 @@ var p=el.parentNode;if(p)p.querySelectorAll('button').forEach(function(b){b.clas
 el.classList.add('on');
 fetch('/?station_selection_mode='+encodeURIComponent(v)).then(function(){location.reload();});
 }
-function setLongDestinations(v,el){if(el.disabled)return;var p=el.parentNode;p.querySelectorAll('button').forEach(function(b){b.disabled=true;});fetch('/?dest_scroll='+v).then(function(r){if(r.ok)p.dataset.preference=String(v);}).catch(function(){}).then(updatePortedControls);}
+function setLongDestinations(v,el){if(el.disabled)return;var controls=document.querySelectorAll('.dest-scroll-option .seg');controls.forEach(function(p){p.querySelectorAll('button').forEach(function(b){b.disabled=true;});});fetch('/?dest_scroll='+v).then(function(r){if(r.ok)controls.forEach(function(p){p.dataset.preference=String(v);});}).catch(function(){}).then(updatePortedControls);}
 function setFont(v,el){fetch('/?font_size='+v);var bs=el.parentNode.querySelectorAll('button');bs.forEach(function(b){b.classList.remove('on');});el.classList.add('on');}
 function setColor(v,el){fetch('/?color='+v);el.parentNode.querySelectorAll('.color-swatch-btn').forEach(function(b){b.classList.remove('active');});el.classList.add('active');}
 function updateScrollPositionOptions(c){
@@ -311,9 +310,20 @@ el.classList.add('on');
 });
 }
 var VIEW_PROFILES={VIEW_PROFILES_JSON};
+var MINUTE_DEFAULTS={MINUTE_DEFAULTS_JSON};
+function setNowStyle(v,el){
+var p=el.parentNode,bs=p.querySelectorAll('button');
+if(el.disabled||el.classList.contains('on'))return;
+bs.forEach(function(b){b.disabled=true;});
+fetch('/?now_style='+v).then(function(r){if(r.ok){bs.forEach(function(b){b.classList.toggle('on',b===el);});document.getElementById('now_text').disabled=v==='blank';}}).catch(function(){}).then(function(){bs.forEach(function(b){b.disabled=false;});});
+}
+function applyMinuteDefault(mode){
+var m=document.getElementById('mins');if(m)m.value=MINUTE_DEFAULTS[mode]||' min';
+}
 var DISPLAY_SIZE='{DISPLAY_SIZE}';
 function applyViewProfile(mode){
 var p=VIEW_PROFILES[String(mode)]||{},c=p.controls||{},d=p.defaults||{};
+applyMinuteDefault(String(mode));
 var setDisplay=function(id,on){var e=document.getElementById(id);if(e)e.style.display=on?'':'none';};
 setDisplay('custom-scroll-section',!!c.scroll_text);
 setDisplay('list-scroll-section',String(mode)==='list');
@@ -326,7 +336,7 @@ setDisplay('clock-list-section',!!c.clock);
 setDisplay('clock-list-extra',!!c.clock_extra);
 setDisplay('clock-list-color-separator',!!c.clock_extra);
 setDisplay('view-colour-section',!!c.line_minute_colour);
-['ubahn_countdown_style','vbz_color','dsa_layout'].forEach(function(k){setDisplay('skin-option-'+k,!!c[k]);});
+['ubahn_now_behaviour','ubahn_countdown_style','ubahn_layout','vbz_color','dsa_layout'].forEach(function(k){setDisplay('skin-option-'+k,!!c[k]&&(k!=='ubahn_layout'||DISPLAY_SIZE.split('x')[1]==='32'));});
 var wz=document.getElementById('view-size-warning'),sz=DISPLAY_SIZE,opt=p.optimized_display_sizes||[];if(wz){var ok=!opt.length||opt.indexOf(sz)>=0;wz.style.display=ok?'none':'';wz.textContent=ok?'':('Warning: '+p.name+' is not optimized for '+sz+'. Optimized for: '+opt.join(', '));}
 var md=document.getElementById('maxdest');if(md&&p.departure_count){md.value=String(p.departure_count);md.disabled=false;}
 var di=document.getElementById('dlr_scroll_delay');if(di&&d.dlr_scroll_delay!==undefined)di.value=String(d.dlr_scroll_delay);
@@ -656,13 +666,15 @@ def html():
     _active_defaults = _active_profile.get('defaults', {}) or {}
     _ported_option_html = []
     for key, label, default, choices in (
-        ('ubahn_countdown_style', 'Countdown style', 0, ((0, "5'"), (1, 'in 5 min'))),
+        ('ubahn_layout', 'Layout', 2, ((2, 'Classic (2 lines)'), (3, 'Updated (3 lines)'))),
+        ('ubahn_now_behaviour', 'Now-behaviour', 0, ((0, 'Standard'), (1, 'Blink destination'))),
+        ('ubahn_countdown_style', 'Minute marker', 0, ((0, 'Standard'), (1, 'in XX min'))),
         ('vbz_color', 'Line colors', 1, ((0, 'Classic'), (1, 'Color'))),
         ('dsa_layout', 'Layout', 1, ((1, 'Standard'), (2, 'Compact'))),
     ):
         if not any((profile.get('controls', {}) or {}).get(key) for profile in _view_profiles.values()):
             continue
-        visible = '' if _active_controls.get(key) else 'display:none;'
+        visible = '' if _active_controls.get(key) and (key != 'ubahn_layout' or int(varinit.display.height) == 32) else 'display:none;'
         preference = int(s.get(key, default))
         locked = key == 'vbz_color' and co != 'ch' and op_code != 'SL'
         effective = 0 if locked else preference
@@ -875,14 +887,20 @@ def html():
     ])
 
     
-    _scroll_locked = _view_mode_now in ('ubahn', 'vbz')
     _scroll_preference = int(bool(int(s.get("dest_scroll", 0))))
-    _scroll_effective = 0 if _scroll_locked else _scroll_preference
-    dest_scroll_inline = ''.join([
-        '<span class="seg" id="DEST_SCROLL" data-preference="', str(_scroll_preference), '" style="width:100%;opacity:', ('.35' if _scroll_locked else '1'), '">',
-        ''.join('<button type="button" data-v="' + str(v) + '" onclick="setLongDestinations(' + str(v) + ',this)" class="' + ('on' if v == _scroll_effective else '') + '"' + (' disabled' if _scroll_locked else '') + '>' + label + '</button>' for v,label in ((1,'Scroll'),(0,'Abbreviate'))),
-        '</span>'
-    ])
+    def _dest_scroll_option(in_card):
+        if not any((p.get("controls", {}) or {}).get("long_destinations") and bool((p.get("controls", {}) or {}).get("line_minute_colour")) == in_card for p in _view_profiles.values()):
+            return ""
+        visible = bool(_active_controls.get("long_destinations")) and bool(_active_controls.get("line_minute_colour")) == in_card
+        return ''.join([
+            '<div class="dest-scroll-option" data-placement="', ('card' if in_card else 'inline'), '" style="', ('' if visible else 'display:none;'), '">',
+            '<div style="border-top:1px solid var(--border);margin:10px 0"></div>',
+            '<label class="control-label" style="margin-bottom:6px">Long destinations</label>',
+            '<span class="seg" data-preference="', str(_scroll_preference), '" style="width:100%">',
+            ''.join('<button type="button" data-v="' + str(v) + '" onclick="setLongDestinations(' + str(v) + ',this)" class="' + ('on' if v == _scroll_preference else '') + '">' + label + '</button>' for v,label in ((1,'Scroll'),(0,'Abbreviate'))),
+            '</span></div>'
+        ])
+    _ported_option_html.append(_dest_scroll_option(False))
     rt_indicator_html = _chk("RT_INDICATOR", s.get("rt_indicator", 0), "/?rt_indicator=switch", "Real-time indicator").replace('<div class="toggle-row">', '<div class="toggle-row advanced-toggle-row">', 1)
     
     _listcolor_value = s["listcolor"]
@@ -924,7 +942,7 @@ def html():
         '<div id="view-colour-section" style="', _view_colour_show, '">',
         '<div style="border-top:1px solid var(--border);margin:10px 0"></div>',
         '<details><summary>🎨 Display settings</summary>',
-        line_display_html, listcolor_html, listcolor_time_html, night_bus_highlight_html, list_font_section,
+        line_display_html, listcolor_html, listcolor_time_html, night_bus_highlight_html, list_font_section, _dest_scroll_option(True),
         '</details></div>'
     ])
 
@@ -950,8 +968,17 @@ def html():
     ])
 
     _dest_abbrev_val = ", ".join([str(x[0]) + "=" + str(x[1]) for x in s.get("dest_abbrev", []) if isinstance(x, (list, tuple)) and len(x) >= 2])
-    _now_text_val = str(s.get("now_text", "Nu"))
-    
+    def _format_attr(value):
+        return str(value).replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;').replace('>', '&gt;')
+    _now_text_val = _format_attr(s.get("now_text", "Nu"))
+    _now_style = s.get('now_style', 'text')
+    _minute_defaults = {key: functions.default_minute_suffix(key) for key in _view_profiles}
+    _minute_defaults[_view_mode_now] = functions.default_minute_suffix(_view_mode_now)
+    _now_style_seg = '<span class="seg" style="width:100%">' + ''.join(
+        '<button type="button" data-v="' + v + '" onclick="setNowStyle(\'' + v + '\',this)" class="' + ('on' if v == _now_style else '') + '">' + label + '</button>'
+        for v, label in (('text', 'Custom text'), ('blank', 'Blank'))
+    ) + '</span>'
+
     led_off_cls = "" if functions.get_screen_state() else " led-off"
     sig_bars = _sig_bars(_rssi(functions))
 
@@ -1001,7 +1028,7 @@ def html():
         "T_CLOCK": T["clock"],
         "T_TONE": T["tone"], "TONE_SWATCHES": tone_html,
         "XS_LINE_ID_CHK": xs_line_id_chk,
-        "DEST_SCROLL_INLINE": dest_scroll_inline, "RT_INDICATOR_CHK": rt_indicator_html,
+        "ACTIVE_SKIN": json.dumps(_view_mode_now), "RT_INDICATOR_CHK": rt_indicator_html,
         "LISTCOLOR_CHK": listcolor_html,
         "LISTCOLOR_TIME_CHK": listcolor_time_html,
         "T_LINE_LENGTH": T["line_length"],
@@ -1014,7 +1041,10 @@ def html():
         "T_NO_MORE_DEP": T["no_more_departures_label"],
         "NO_MORE_DEP_VAL": str(s["no_more_departures"]),
         "T_MINS": T["mins_label"],
-        "MINS_VAL": str(s["mins"]),
+        "MINS_VAL": _format_attr(s["mins"]),
+        "NOW_STYLE_SEG": _now_style_seg,
+        "NOW_DISABLED": ' disabled' if _now_style == 'blank' else '',
+        "MINUTE_DEFAULTS_JSON": json.dumps(_minute_defaults, separators=(',', ':')),
         "NOW_TEXT_VAL": _now_text_val,
         "OPS_JSON": ops_json, "STN_JSON": stn_json,
         "SELECTED_STATION": str(num), "NIGHT_BUS_PREFERENCE": str(int(s.get("night_bus_highlight", 0))),

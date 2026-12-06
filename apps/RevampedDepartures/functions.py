@@ -382,6 +382,14 @@ def active_skin_capability(name, default=False):
     manifest = active_skin_manifest()
     return bool((manifest.get("capabilities", {}) or {}).get(name, default))
 
+def supports_long_destinations():
+    return bool(active_skin_manifest().get('web_controls', {}).get('long_destinations', False))
+
+
+def destination_scroll_enabled():
+    return supports_long_destinations() and bool(int(varinit.settings.get('dest_scroll', 0)))
+
+
 def active_skin_data_format():
     return str(active_skin_manifest().get("data_format", "rows"))
 
@@ -422,7 +430,10 @@ def get_skin():
 
 def set_skin(skin_id):
     from skinloader import canonical_id
-    varinit.settings['skin'] = canonical_id(skin_id)
+    skin_id = canonical_id(skin_id)
+    if skin_id != get_skin():
+        varinit.settings['mins'] = default_minute_suffix(skin_id)
+    varinit.settings['skin'] = skin_id
 
 
 def request_view_rebuild(splash=False, reset_timing=True):
@@ -959,7 +970,27 @@ def fetch_data(host, port=80, args="", headers = "", filetype="text"):
         if slowed: version_delay(slowdown=2)
 
 
+def default_minute_suffix(skin_id=None):
+    skin_id = get_skin() if skin_id is None else str(skin_id)
+    from skinloader import renderer_manifest
+    manifest = renderer_manifest(skin_id) or {}
+    return str(manifest.get('defaults', {}).get('mins', ' min'))
+
+
+def minute_suffix():
+    return str(varinit.settings.get('mins', default_minute_suffix()))
+
+
+def format_departure_value(value):
+    value = str(value)
+    if int(varinit.settings.get('clocktime', 0)) != 1 and value.strip().isdigit():
+        return value + minute_suffix()
+    return value
+
+
 def _now_text():
+    if varinit.settings.get('now_style', 'text') == 'blank':
+        return ''
     try:
         return str(varinit.settings.get("now_text", "Nu")).strip() or "Nu"
     except:
@@ -1168,6 +1199,7 @@ def _departure_identity(num):
     return (data_server(), str(varinit.settings.get('dk_api_key','')), str(stn),
             int(varinit.settings.get('clocktime',0)), int(varinit.settings.get('maxdest',5)),
             str(varinit.settings.get('now_text','')), str(varinit.settings.get('mins','')),
+            varinit.settings.get('now_style', 'text'),
             str(varinit.settings.get('strip_dest',[])), int(varinit.settings.get('rt_indicator',0)),
             get_skin())
 
@@ -1334,12 +1366,6 @@ def abbreviate_dest(text, max_px):
     return text
 
 def reformat_data(trainlist):
-    def format_departure_value(value):
-        value = str(value)
-        if int(varinit.settings.get("clocktime", 0)) != 1 and value.strip().isdigit():
-            return value + varinit.settings["mins"]
-        return value
-
     def top_screen_filter(tlist):
         try: tlist[1] = tlist[1][:varinit.settings["line_length"]]
         except: pass
@@ -1818,7 +1844,7 @@ def list_splash(_settings=False):
         _splash_line(_status_label('settings','Settings:').strip(),y,'white')
         _splash_line('IP: '+str(wifi.radio.ipv4_address),y+step,'white')
     elif int(varinit.settings['stations']['1']['offset']):
-        _splash_line(_status_label('hiding','Hiding ')+str(varinit.settings['stations']['1']['offset'])+varinit.settings['mins'],2*step,'white')
+        _splash_line(_status_label('hiding','Hiding ')+str(varinit.settings['stations']['1']['offset'])+minute_suffix(),2*step,'white')
     refresh()
 
 def station_loading_splash(num='1', startup=False):
@@ -2025,7 +2051,7 @@ def _list_draw_departures(prepared_data):
     varinit.tg1.y = extrarow - 32
     varinit.tg2.y = extrarow - 16
     varinit.tg3.y = extrarow
-    dest_scroll = int(varinit.settings.get('dest_scroll', 0)) and not bool(varinit.rotated)
+    dest_scroll = destination_scroll_enabled() and not bool(varinit.rotated)
     now = time.monotonic()
     cls(topbottom)
     old_scroll = getattr(varinit, 'dest_scroll_state', {})
@@ -2144,7 +2170,7 @@ def _list_draw_departures(prepared_data):
                 time_text = str(row[3])
                 is_countdown = time_text.strip().isdigit()
                 if int(varinit.settings.get('clocktime', 0)) != 1 and (not (is_clock_row or is_msg_row)) and is_countdown:
-                    time_text += varinit.settings['mins']
+                    time_text = format_departure_value(time_text)
                 line = str(row[1])[:varinit.settings['line_length']]
                 dest = str(row[2])
                 line_col_w = 0
@@ -2252,7 +2278,7 @@ def _list_tick(now):
     if now > varinit.shared['scroll_timer'] + updatedelay:
         return 'rebuild'
     changed = False
-    if int(varinit.settings.get('dest_scroll', 0)) and now >= _list_state.get('next_scroll_step', 0):
+    if destination_scroll_enabled() and now >= _list_state.get('next_scroll_step', 0):
         # Cap at 25 steps/s, independent of main loop speed. Pause at both ends.
         for state in varinit.dest_scroll_state.values():
             if now < state['pause_end']:

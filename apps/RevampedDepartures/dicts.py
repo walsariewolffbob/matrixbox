@@ -201,6 +201,7 @@ settingstxt = {"password": "none",
             "line_length": 3, 
             "no_more_departures": "", 
             "mins":" min",
+            "now_style":"text",
             "now_text":"Nu",
             "night_bus_highlight":0,
 

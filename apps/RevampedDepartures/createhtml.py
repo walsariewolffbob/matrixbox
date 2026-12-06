@@ -525,14 +525,14 @@ def huvudsidan(request):
         except Exception as e:
             print("VIEW selection error:", e)
         return (200, {}, "")
-    elif any(key in request.params for key in ('ubahn_countdown_style', 'vbz_color', 'dsa_layout')):
+    elif any(key in request.params for key in ('ubahn_now_behaviour', 'ubahn_countdown_style', 'ubahn_layout', 'vbz_color', 'dsa_layout')):
         controls = functions.active_skin_manifest().get('web_controls', {}) or {}
-        for key, allowed in (('ubahn_countdown_style', (0, 1)), ('vbz_color', (0, 1)), ('dsa_layout', (1, 2))):
+        for key, allowed in (('ubahn_now_behaviour', (0, 1)), ('ubahn_countdown_style', (0, 1)), ('ubahn_layout', (2, 3)), ('vbz_color', (0, 1)), ('dsa_layout', (1, 2))):
             if key not in request.params:
                 continue
             try:
                 value = int(request.params[key])
-                if not controls.get(key) or value not in allowed:
+                if not controls.get(key) or value not in allowed or (key == "ubahn_layout" and varinit.if_tall != 32):
                     return (400, {}, '')
                 if key == "vbz_color" and value == 1 and str(varinit.settings["stations"][num].get("country", "")).lower() != "ch" and str(varinit.settings["stations"][num].get("operator", "")).lower() != "sl":
                     return (400, {}, "Color mode is available for Switzerland and SL only")
@@ -691,7 +691,7 @@ def huvudsidan(request):
         functions.request_view_rebuild()
         return (200, {}, "")
     elif "dest_scroll" in request.params:
-        if functions.get_skin() in ("ubahn", "vbz"):
+        if not functions.supports_long_destinations():
             return (400, {}, "Destination scrolling is not supported by this skin")
         value = request.params.get("dest_scroll", "switch")
         if value == "switch":
@@ -759,12 +759,19 @@ def huvudsidan(request):
         varinit.text = functions.load_text()
         functions.request_view_rebuild()
         return (200, {}, "")
+    elif "now_style" in request.params:
+        style = str(request.params["now_style"])
+        if style not in ("text", "blank"):
+            return (400, {}, "Invalid now style")
+        varinit.settings["now_style"] = style
+        functions.request_view_rebuild()
+        return (200, {}, "")
     elif "mins" in request.params:
         varinit.settings["mins"] = str(request.params["mins"])
         for a in html_decode:
             varinit.settings["mins"] = varinit.settings["mins"].replace(a, html_decode[a])
         if not varinit.settings["mins"]:
-            varinit.settings["mins"] = str(dicts.settingstxt.get("mins", " min"))
+            varinit.settings["mins"] = functions.default_minute_suffix()
         functions.request_view_rebuild()
         return (200, {}, "")
     elif "now_text" in request.params:
