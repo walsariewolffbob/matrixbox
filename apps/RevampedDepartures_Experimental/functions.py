@@ -1370,9 +1370,9 @@ def reformat_data(trainlist):
         try: tlist[1] = tlist[1][:varinit.settings["line_length"]]
         except: pass
         tlist[3] = format_departure_value(tlist[3])
-        spacing = "((((((((("
+        gap_units = 9
         if varinit.if_long == 128:
-            spacing = "((("
+            gap_units = 3
             if tlist[2] in station_names_dict:
                 tlist[2] = station_names_dict[tlist[2]]
             else: 
@@ -1391,13 +1391,15 @@ def reformat_data(trainlist):
                     total += f["_"][0]
             return total
 
-        max_left_w = max(0, varinit.if_long - _strlen_top(tlist[3]))
-
-        
-        while len(spacing) > 1 and _strlen_top(tlist[1] + spacing + tlist[2]) > max_left_w:
-            spacing = spacing[:-1]
-
-        max_dest_w = max_left_w - _strlen_top(tlist[1] + spacing)
+        time_x = max(0, varinit.if_long - _strlen_top(tlist[3]))
+        if str(tlist[3]).strip().lower() == _now_text().lower():
+            time_x = max(0, time_x - 1)
+        line_width = _strlen_top(tlist[1])
+        gap_width = _strlen_top("(")
+        while gap_units > 1 and line_width + gap_units * gap_width + _strlen_top(tlist[2]) > time_x:
+            gap_units -= 1
+        dest_x = min(time_x, line_width + gap_units * gap_width)
+        max_dest_w = time_x - dest_x
         if max_dest_w < 0:
             max_dest_w = 0
 
@@ -1410,21 +1412,11 @@ def reformat_data(trainlist):
                     trimmed = trimmed[:-1]
                 tlist[2] = trimmed + ("." if trimmed and trimmed != tlist[2] else "")
 
-        offs = varinit.if_long - (strlen(tlist[3]) + strlen(tlist[1] + spacing + tlist[2]))
         if int(trainlist[0][0]): return trainlist
-        
-        
-        
-        
-        
-        
-        
-        offs = max(0, varinit.if_long - strlen(tlist[3]))
-        
-        if str(tlist[3]).strip().lower() == _now_text().lower():
-            offs = max(0, offs - 1)
-        renderstring(offs*"(" + tlist[3], 1)
-        renderstring(tlist[1] + spacing + tlist[2], 1)
+
+        renderstring(tlist[3], 1, start_x=time_x)
+        renderstring(tlist[1], 1, clip_x=time_x)
+        renderstring(tlist[2], 1, start_x=dest_x, clip_x=time_x)
 
         return trainlist[1:]
     spacing = "" if varinit.if_long == 128 else "(("
