@@ -72,3 +72,31 @@ html.dark .page .btn-check:checked+.traffic-chip{color:#000!important}
 def page_css():
     from web_interface import css
     return css() + _css
+
+# Firmware releases differ in which private web helpers they export.
+def _html_cls():
+    import web_interface
+    native = getattr(web_interface, "_html_cls", None)
+    if callable(native):
+        return native()
+    enabled = getattr(web_interface, "_dark_enabled", None)
+    if callable(enabled):
+        return ' class="dark"' if enabled() else ""
+    import __main__
+    try:
+        value = int(getattr(__main__, "settings", {}).get("dark_mode", -1))
+    except (ValueError, TypeError, AttributeError):
+        value = -1
+    if value != -1:
+        return ' class="dark"' if value else ""
+    try:
+        with open("/dark_mode.txt", "rb"):
+            pass
+        return ' class="dark"'
+    except OSError:
+        return ""
+
+def tab_title():
+    import web_interface
+    native = getattr(web_interface, "tab_title", None)
+    return native() if callable(native) else "MatrixBOX"

@@ -1,6 +1,6 @@
 import json
-from css import page_css
-from web_interface import navbar, _html_cls, tab_title
+from css import page_css, _html_cls, tab_title
+from web_interface import navbar
 from dicts import language, flag as _flag_img, country_name
 try:
     from skinloader import renderer_view_options, renderer_ui_profiles

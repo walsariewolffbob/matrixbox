@@ -2,8 +2,8 @@ import json
 from __main__ import ampule
 import skinstore as store
 import functions
-from css import page_css
-from web_interface import navbar, _html_cls, tab_title
+from css import page_css, _html_cls, tab_title
+from web_interface import navbar
 
 def _esc(value):
     text = str(value if value is not None else "")
