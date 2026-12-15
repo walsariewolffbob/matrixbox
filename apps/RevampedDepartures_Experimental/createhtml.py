@@ -1082,8 +1082,3 @@ def webinterface(request):
 
 # Register embedded store routes once; network access waits for the store page.
 import skinstore_web
-
-
-@ampule.route("/departures/latest-error", method="GET")
-def latest_departure_error(request):
-    return (200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store"}, functions.latest_error())

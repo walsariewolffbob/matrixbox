@@ -120,29 +120,18 @@ html.dark .page a.btn.btn-sm.skin-action.install{{background:#00b050!important;c
 {repository_controls}
 <details class="card"><summary>Latest error</summary><pre class="fold-body latest-error">{latest_error}</pre></details>
 </main></body></html>""".format(
-        shared_css=page_css(), html_class=_html_cls(), title=tab_title(), navbar=app_navbar("SkinStore", page=True),
+        shared_css=page_css(), html_class=_html_cls(), title=tab_title(), navbar=app_navbar("SkinStore", page=True, notify_once=True),
         source=_esc(state.get("catalog_source", "none")),
         appver=_esc(state.get("departurebox_version") or "Not found"),
         repository_controls=_repository_controls(),
-        latest_error=_esc(functions.latest_error("store")),
+        latest_error=_esc(state.get("action_error") or state.get("repository_error") or state.get("catalog_error") or state.get("cleanup_warning") or "No current error recorded."),
         cards=_skin_cards()
     )
-
-def _report_error(context, detail):
-    text = 'SkinStore: ' + context + (': ' + str(detail) if detail else '')
-    functions.gui_notify(text, 'error')
-
-def _refresh():
-    previous = store.STATE.get('catalog_error')
-    store.refresh(use_remote=True)
-    error = store.STATE.get('catalog_error')
-    if error and error != previous:
-        _report_error('Remote catalog unavailable (local fallback)', error)
 
 @ampule.route("/skinstore", method="GET")
 def index(request):
     if not store.STATE.get("catalog") or "refresh" in request.params:
-        _refresh()
+        store.refresh(use_remote=True)
     return (200, {"Content-Type": "text/html; charset=utf-8"}, _html())
 
 @ampule.route("/skinstore/status", method="GET")
@@ -157,17 +146,16 @@ def repository_save(request):
     if store.set_repository(repository):
         functions.gui_notify("Skin repository updated")
     else:
-        _report_error("Repository error", store.STATE.get("repository_error"))
+        functions.gui_notify("Skin repository could not be updated", "error")
     return (200, {"Content-Type": "text/html; charset=utf-8"},
             '<meta http-equiv="refresh" content="0; url=/skinstore" />')
 
 @ampule.route("/skinstore/skin-action", method="GET")
 def skin_action(request):
     if not store.STATE.get("catalog"):
-        _refresh()
+        store.refresh(use_remote=True)
     skin_id = request.params.get("skin", "")
     action = request.params.get("action", "")
-    store.STATE.pop("cleanup_warning", None)
     if action == "uninstall":
         success = store.uninstall_skin(skin_id)
     else:
@@ -177,13 +165,9 @@ def skin_action(request):
             store.reconcile_installed_skins(skin_id)
         except Exception as exc:
             store.STATE["cleanup_warning"] = "Files committed; skin reload failed: " + str(exc)
-        warning = store.STATE.get('cleanup_warning')
-        if warning:
-            _report_error('Skin ' + action + ' completed with warning: ' + skin_id, warning)
-        else:
-            functions.gui_notify("Skin " + action + " completed: " + skin_id)
+        functions.gui_notify("Skin " + action + " completed: " + skin_id)
     else:
-        _report_error("Skin " + action + " failed: " + skin_id, store.STATE.get("action_error"))
+        functions.gui_notify("Skin " + action + " failed: " + skin_id, "error")
     return (200, {"Content-Type": "text/html; charset=utf-8"},
             '<meta http-equiv="refresh" content="0; url=/skinstore" />')
 

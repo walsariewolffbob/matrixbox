@@ -51,31 +51,13 @@ def data_server():
         return "data.t-skylt.se", 90
 
 
-_latest_errors = {"app": "", "store": ""}
-
-def latest_error(scope="app"):
-    return _latest_errors.get(scope) or "No errors recorded."
-
 def gui_notify(text, kind="info"):
-    text = str(text)
-    if kind == "error":
-        for key in ("password", "dk_api_key"):
-            secret = str(varinit.settings.get(key, "") or "")
-            if secret and secret != "none": text = text.replace(secret, "[redacted]")
-        scope = "store" if text.startswith("SkinStore:") else "app"
-        _latest_errors[scope] = text[:512]
-        if scope == "store": _latest_errors["app"] = text[:512]
+    # Native system notifications are optional on older firmware/simulator.
     try:
         import load_settings
-        load_settings.notify(text, kind)
+        load_settings.notify(str(text), kind)
     except Exception:
         pass
-    if kind == "error":
-        try:
-            import load_settings
-            load_settings.log_error(text)
-        except Exception:
-            pass
 
 
 def _status_label(key, fallback):

@@ -102,11 +102,28 @@ def tab_title():
     return native() if callable(native) else "MatrixBOX"
 
 
-def app_navbar(title, app=False, page=False):
+def app_navbar(title, app=False, page=False, notify_once=False):
     from web_interface import navbar
     try:
-        return navbar(title, app=app, page=page)
+        result = navbar(title, app=app, page=page)
     except TypeError:
         result = navbar(title, app=app)
-        if page: result += '<div class="page"><a href="/" class="btn btn-ghost">Return</a></div>'
-        return result
+        if page:
+            result += '<div class="page"><a href="/" class="btn btn-ghost">Return</a></div>'
+    # No new repeated browser requests on the original rendering loop.
+    result = result.replace('_pf();setInterval(_pf,3000);', '_pf();' if notify_once else '')
+    result = result.replace('_rs();setInterval(_rs,30000);', '')
+    # Keep the original application screen-state handler, not a new LED hook.
+    old = "fetch('/system/led',{method:'POST'})"
+    new = "fetch('/?onoff=active').then(function(r){return r.json()}).then(function(s){return {json:function(){return Promise.resolve({off:!s.on})}}})"
+    if old in result:
+        result = result.replace(old, new)
+        try:
+            import functions
+            if functions.get_screen_state():
+                result = result.replace('class="nav-menu-item led-off" id="ledbtn"', 'class="nav-menu-item" id="ledbtn"')
+            else:
+                result = result.replace('class="nav-menu-item" id="ledbtn"', 'class="nav-menu-item led-off" id="ledbtn"')
+        except Exception:
+            pass
+    return result

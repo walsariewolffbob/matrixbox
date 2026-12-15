@@ -154,20 +154,16 @@ def load(skin_id):
     return namespace
 
 
-_last_fault = (None, 0)
-
 def _log_fault(phase, exc):
-    global _last_fault
-    text = "RevampedDepartures: " + str(_active_id) + " / " + phase + ": " + repr(exc)
-    print("SKIN FAULT:", str(_active_id), phase, type(exc).__name__)
-    now = time.monotonic()
-    if text == _last_fault[0] and now - _last_fault[1] < 20:
-        return
-    _last_fault = (text, now)
+    print('SKIN FAULT:', _active_id, phase, repr(exc))
     try:
-        import functions
-        functions.gui_notify(text, "error")
-    except Exception:
+        try:
+            os.mkdir(_ROOT + '/logs')
+        except OSError:
+            pass
+        with open(_ROOT + '/logs/skin_fault.log', 'a') as handle:
+            handle.write(str(time.monotonic()) + ' ' + str(_active_id) + ' ' + phase + ' ' + repr(exc) + '\n')
+    except OSError:
         pass
 
 

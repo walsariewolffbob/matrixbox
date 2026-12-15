@@ -155,7 +155,7 @@ PAGE_TPL = """<!DOCTYPE html>
 {XS_LINE_ID_CHK}
 </details>
 <details class="advanced-group"><summary>Connections</summary>{CONNECTIONS_EXTRA}</details>
-<details class="advanced-group" id="developer-card"><summary>Developer</summary>{DEVELOPER_EXTRA}<div class="toggle-row">Latest error code</div><pre id="latest-error" style="white-space:pre-wrap;overflow-wrap:anywhere">{LATEST_ERROR}</pre></details>
+<details class="advanced-group" id="developer-card"><summary>Developer</summary>{DEVELOPER_EXTRA}<div class="toggle-row">Latest recorded skin error</div><pre id="latest-error" style="white-space:pre-wrap;overflow-wrap:anywhere">{LATEST_ERROR}</pre></details>
 <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:center"><a href="/skinstore" class="btn btn-ghost btn-sm" style="text-align:center;text-decoration:none">Download skins</a></div>
 </details></div>
 <button type="button" class="btn btn-full" data-u="/?save=true">{T_SAVE}</button>
@@ -334,8 +334,6 @@ updateScrollControls();
 updateListScrollControls();
 updateNightBusHighlight();
 applyButtonViewLock({BUTTON_MODE_VALUE});
-var dc=document.getElementById('developer-card');
-if(dc)dc.addEventListener('toggle',function(){if(dc.open)fetch('/departures/latest-error',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){document.getElementById('latest-error').textContent=t;}).catch(function(){});});
 </script>
 </div></body></html>"""
 
@@ -1125,6 +1123,8 @@ def _build_12(ctx):
     connections_extra = ''.join([
         _chk('keep_departures_on_timeout', s.get('keep_departures_on_timeout',0), '/?keep_departures_on_timeout=1', 'Keep last departures on connection error'),
         _chk('stagger_fetch', s.get('stagger_fetch',0), '/?stagger_fetch=1', 'Stagger combined List station fetching'),
+        '<div class="toggle-row"><label for="wifi_power" class="toggle-label">', T["power"], '</label>',
+        '<input type="number" id="wifi_power" class="form-control" min="7" max="20" step="1" value="', str(s.get("power", 20)), '" data-p="power" data-e="change" style="width:84px"></div>',
     ])
     screen_extra = ''.join([
         '<div class="toggle-row"><span class="toggle-label">', T["timer_title"].split(' - ')[0], '</span>',
@@ -1325,6 +1325,22 @@ def _build_18(ctx):
     _v['HTML_CLASS'] = _html_cls()
 
 
+def _latest_skin_fault():
+    # Read the original log only; do not change the logging or rendering engine.
+    try:
+        from skinloader import _ROOT
+        with open(_ROOT + '/logs/skin_fault.log', 'rb') as handle:
+            handle.seek(0, 2)
+            end = handle.tell()
+            handle.seek(max(0, end - 1024))
+            lines = handle.read(1024).splitlines()
+        if lines:
+            return lines[-1].decode('utf-8')
+    except Exception:
+        pass
+    return 'No recorded skin error.'
+
+
 def _build_19(ctx):
     T = ctx.get('T')
     _format_attr = ctx.get('_format_attr')
@@ -1337,7 +1353,7 @@ def _build_19(ctx):
     _v['SCREEN_EXTRA'] = screen_extra
     _v['CONNECTIONS_EXTRA'] = connections_extra
     _v['DEVELOPER_EXTRA'] = developer_extra
-    _v['LATEST_ERROR'] = _format_attr(functions.latest_error())
+    _v['LATEST_ERROR'] = _format_attr(_latest_skin_fault())
     _out = []
     for _frag, _key in _PARTS:
         _out.append(_frag)

@@ -24,15 +24,6 @@ delay = version_delay()
 
 from functions import refresh
 disp_init()
-# Native navbar LED control delegates to the existing screen functions.
-def _navbar_led(toggle=False):
-    if toggle: functions.toggle_screen()
-    return not functions.get_screen_state()
-try:
-    import load_settings
-    load_settings.led_hook = _navbar_led
-except Exception:
-    pass
 # Convert old settings once; all subsequent runtime decisions use skin IDs.
 if skinloader.migrate_settings(varinit.settings):
     functions.savesettings()
