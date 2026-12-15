@@ -866,7 +866,7 @@ def html():
         if not _enabled: _switch = _switch.replace('type="checkbox"','type="checkbox" disabled')
         _icon_parts.extend(['<div style="', '' if _enabled else 'opacity:.4;', '">', _switch, '<small>', _help, '</small>',
             '<div class="toggle-row"><label class="toggle-label" for="',_color,'">Colour</label><select class="form-control" style="width:100px;max-width:100px;flex:0 0 100px" id="',_color,'" data-p="',_color,'" data-e="change"', '' if _enabled else ' disabled', '>',
-            ''.join(_opt(v,s.get(_color,'orange'),v.capitalize()) for v in functions.LIST_ICON_COLORS), '</select></div></div>'])
+            ''.join(_opt(v,s.get(_color,'orange'),v[:1].upper()+v[1:]) for v in functions.LIST_ICON_COLORS), '</select></div></div>'])
     if not any(_icons_available.values()): _icon_parts.append('<small>Icons unavailable in this layout.</small>')
     _icon_parts.append('</details></div>')
     list_icons_card = ''.join(_icon_parts)
