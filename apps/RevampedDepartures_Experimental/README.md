@@ -1,10 +1,10 @@
-# RevampedDepartures v1.3
+# RevampedDepartures v1.1
 
 An expanded and redesigned version of the official **MatrixBox Departures** app, with additional display layouts, more control over how departures are shown, an improved web interface and an integrated SkinStore for downloading custom display skins.
 
 The app builds on the official MatrixBox Departures project and incorporates selected improvements from the official v0.994 app, while retaining its own skin architecture and additional functionality.
 
-> **Note:** v1.3 has received simulator testing during development. Long-term testing on physical MatrixBox hardware is still needed, particularly for memory usage and rendering performance.
+> **Note:** v1.1 has received simulator testing during development. Long-term testing on physical MatrixBox hardware is still needed, particularly for memory usage and rendering performance.
 
 ## What's new in v1.1
 

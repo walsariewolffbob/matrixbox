@@ -14,10 +14,10 @@ button:disabled,.btn:disabled{opacity:.3;cursor:not-allowed;transform:none;box-s
 .dropbtn:hover{border-color:var(--accent)}
 .dropdown-content{display:none;position:absolute;left:0;top:calc(100% + 4px);background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);z-index:10;box-shadow:var(--shadow);padding:10px;min-width:170px}
 .dropdown.open .dropdown-content{display:block}
-.dd-grid{max-height:180px;overflow-y:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.dd-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .dd-grid img{cursor:pointer;border-radius:5px;border:2px solid transparent;transition:border-color .15s;display:block}
 .dd-grid img:hover,.dd-grid img.dd-sel{border-color:var(--accent)}
-.dd-ops{max-height:230px;overflow-y:auto;margin-top:8px;border-top:1px solid var(--border);padding-top:8px}
+.dd-ops{margin-top:8px;border-top:1px solid var(--border);padding-top:8px}
 .page .dropdown .dd-ops a{display:block;padding:6px 8px;color:var(--text);text-decoration:none;font-size:.85rem;border-radius:7px;white-space:nowrap;transition:background .15s}
 .page .dropdown .dd-ops a:hover{background:var(--surface3);color:var(--accent2)}
 .btn-check{display:none}

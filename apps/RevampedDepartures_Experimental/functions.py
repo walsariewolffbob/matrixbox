@@ -1172,15 +1172,15 @@ def traffic_parser(data, traffic_type, num="1"):
                     delay = all["deviations"][0] if rt_indicator else ""
                 except: delay = ""
                 dep = ["0", str(line["id"]), delay + all["destination"], _minsleft, str(all["direction_code"])]
-                if active_skin_capability("line_metadata", False) and (get_skin() != "list" or int(varinit.settings.get("list_icons", 0))):
+                if active_skin_capability("line_metadata", False):
                     dep.append({
                         "transport_mode": str(line.get("transport_mode", "")),
                         "group_of_lines": line.get("group_of_lines", ""),
                         "designation": str(line.get("designation", line.get("id", ""))),
                     })
-                if active_skin_capability("departure_details", False) and (get_skin() != "list" or int(varinit.settings.get("platform", 0)) or int(varinit.settings.get("crowd_icons", 0))):
+                if active_skin_capability("departure_details", False):
                     details = dep[5] if len(dep) > 5 and isinstance(dep[5], dict) else {}
-                    for field in (("platform", "delay", "color", "crowding") if get_skin() == "list" else ("platform", "delay", "color")):
+                    for field in ("platform", "delay", "color"):
                         value = all.get(field)
                         if value is None and field == "color":
                             value = line.get(field)
@@ -1930,7 +1930,7 @@ def savesettings(_settings=varinit.settings, saved=dicts.language[varinit.settin
 
 try: 
     import font_mini
-    dicts.font_mini = font_mini.font_mini
+    dicts.font_mini = font_mini
     varinit.fonts.append(font_mini.font_mini)
     
 except:
@@ -2045,113 +2045,6 @@ def _list_scroll_destination(key, dest, dest_x, clip_r, row, row_step,
     return True
 
 
-def _list_abbreviate_with_icons(text, limit):
-    # Use the actual destination viewport and honour custom replacements first.
-    if _list_text_width(text) <= limit: return text
-    for pair in varinit.settings.get("dest_abbrev", []):
-        if isinstance(pair, list) and len(pair) == 2 and pair[0]:
-            text = text.replace(pair[0], pair[1])
-            if _list_text_width(text) <= limit: return text
-    text = dicts.station_names_dict.get(text, text)
-    if _list_text_width(text) <= limit: return text
-    for source, replacement in dicts.replace_list_destinations:
-        text = text.replace(source, replacement)
-        if _list_text_width(text) <= limit: break
-    return text
-
-# List icon geometry is shared by the renderer and settings UI.
-LIST_ICON_COLORS = ("orange", "amber", "white", "gray")
-
-def list_icon_availability():
-    s = varinit.settings
-    rotated = bool(varinit.rotated)
-    xs = varinit.display.width <= 64
-    half = not rotated and ((not xs and bool(int(s.get("multiple", 0)))) or s.get("long") == -1)
-    mini = rotated or xs or half or bool(int(s.get("mini", 0)))
-    large = not mini and bool(int(s.get("large_list", 0)))
-    return {"list_icons": not rotated, "crowd_icons": not rotated and not half,
-            "platform": not (rotated or mini or large or half)}
-
-_list_original_palette = None
-
-def _list_restore_icon_palette():
-    global _list_original_palette
-    if _list_original_palette is not None:
-        for slot, value in _list_original_palette:
-            varinit.palette[slot] = value
-        _list_original_palette = None
-
-def _list_icon_palette():
-    global _list_original_palette
-    if _list_original_palette is None:
-        _list_original_palette = [(slot, varinit.palette[slot]) for slot in (8,9,6)]
-    factor = int(varinit.settings.get("brightness", 0)) + 1
-    for slot, key in ((8, "list_icon_color"), (9, "crowd_color"), (6, "platform_color")):
-        rgb = {"orange": (50,20,0), "amber": (40,20,0), "white": (20,20,20), "gray": (10,10,10)}.get(varinit.settings.get(key), (50,20,0))
-        varinit.palette[slot] = tuple(min(255, v * factor) for v in rgb)
-
-def _list_row_icons(row, availability):
-    if not isinstance(row, (list, tuple)) or len(row) <= 5 or row[4] in (CLOCK_ROW_MARK, MSG_ROW_MARK) or not isinstance(row[5], dict): return (None, None, None)
-    meta = row[5]
-    mode = str(meta.get("transport_mode", "")).upper()
-    level = str(meta.get("crowding", ""))
-    platform = dicts.plat_text(meta.get("platform"))
-    return (mode if availability["list_icons"] and mode in ("TRAIN","METRO","TRAM","BUS","SHIP") else None,
-            level if availability["crowd_icons"] and level in ("1","2","3") else None,
-            platform if availability["platform"] and platform else None)
-
-def _list_icon_art(mode, font_index):
-    for index, rows, width, art in dicts._LIST_ICON_ART:
-        if index == font_index: return width + 2, art.get(mode, ())
-    return 0, ()
-
-def _list_icon_pixels(pic, x, y, slot, clip):
-    for dy, line in enumerate(pic):
-        for dx, pixel in enumerate(line):
-            if pixel == "#" and 0 <= x+dx < clip and 0 <= y+dy < topbottom.height:
-                topbottom[x+dx,y+dy] = slot
-
-def _list_crowd_width(font_index):
-    return 7 if font_index == 2 else 13
-
-def _list_draw_crowd(level, x, y, font_index, clip):
-    if not level: return
-    fig = ("#", ".", "#", "#", "#") if font_index == 2 else (".#.", ".#.", "###", ".#.", ".#.", "#.#", "#.#")
-    for i in range(int(level)):
-        _list_icon_pixels(fig, x+1+i*(len(fig[0])+1), y+(3 if font_index==0 else 0), 9, clip)
-
-def _list_draw_platform(text, x, y, clip):
-    if not text: return
-    glyph = dicts.make_plat_sign(text, 6)
-    for dy, line in enumerate(glyph[1:]):
-        for dx, pixel in enumerate(line):
-            if 0 <= x+dx < clip and 0 <= y+dy < topbottom.height:
-                topbottom[x+dx,y+dy] = int(pixel)
-
-def _list_place_icons(icons, widths, dest_x, time_x, col_right, y, font_index, time_text):
-    vehicle_w, crowd_w, platform_w = widths
-    mode, crowd, platform = icons
-    room = max(0, time_x - dest_x - 8)
-    use_platform = platform_w if platform_w <= room else 0
-    room -= use_platform
-    use_vehicle = vehicle_w if vehicle_w <= room else 0
-    room -= use_vehicle
-    use_crowd = crowd_w if crowd_w <= room else 0
-    if use_platform:
-        time_x -= use_platform
-        if platform:
-            _list_draw_platform(platform, col_right-dicts.plat_width(platform), y, col_right)
-    if use_vehicle:
-        if mode:
-            _, art = _list_icon_art(mode, font_index)
-            _list_icon_pixels(art, dest_x+1, y, 8, time_x)
-        dest_x += use_vehicle
-    icon_right = time_x - (2 if time_text else 0)
-    if use_crowd:
-        icon_right -= use_crowd
-        _list_draw_crowd(crowd, icon_right, y, font_index, time_x)
-    return dest_x, time_x, use_platform, use_vehicle + use_crowd + use_platform, use_crowd
-
 def _list_draw_departures(prepared_data):
     mini = varinit.settings['mini']
     half = False
@@ -2172,9 +2065,6 @@ def _list_draw_departures(prepared_data):
     multi_line = half and (not bool(varinit.rotated)) and (varinit.display.width > 64) and int(varinit.settings.get('line_length', 0))
     show_line = not bool(varinit.rotated) and (varinit.display.width > 64 or xs_line_id) and (not half or multi_line)
     setattr(varinit, 'currentfont', 2 if mini else 0 if large_list else 1)
-    icon_font = varinit.currentfont
-    icon_available = {k: v and bool(int(varinit.settings.get(k, 0))) for k,v in list_icon_availability().items()}
-    icons_on = any(icon_available.values())
     extrarow = 1 if mini else 0
     varinit.tg1.y = extrarow - 32
     varinit.tg2.y = extrarow - 16
@@ -2182,7 +2072,6 @@ def _list_draw_departures(prepared_data):
     dest_scroll = destination_scroll_enabled() and not bool(varinit.rotated)
     now = time.monotonic()
     cls(topbottom)
-    _list_restore_icon_palette()
     old_scroll = getattr(varinit, 'dest_scroll_state', {})
     varinit.dest_scroll_state = {}
     hide_scroll_layers(clear_state=False)
@@ -2272,12 +2161,6 @@ def _list_draw_departures(prepared_data):
                 max_rows = 5 if mini else 4
             max_rows = min(max_rows, max(1, (varinit.if_tall - extrarow) // row_step))
             if _list_ticker["active"]: max_rows = min(max_rows, _list_layout_rows()[0]-1)
-            icon_rows = [_list_row_icons(row, icon_available) for row in trainlist[:max_rows]] if icons_on else ()
-            if icon_rows and any(v[0] or v[1] or v[2] for v in icon_rows):
-                _list_icon_palette()
-            vehicle_w = _list_icon_art(None, icon_font)[0] if any(v[0] for v in icon_rows) else 0
-            crowd_w = _list_crowd_width(icon_font) if any(v[1] for v in icon_rows) else 0
-            platform_w = max([dicts.plat_width(v[2])+1 for v in icon_rows if v[2]] or [0])
             for x, row in enumerate(trainlist):
                 if x >= max_rows:
                     continue
@@ -2295,14 +2178,13 @@ def _list_draw_departures(prepared_data):
                         if value:
                             row[2] = row[2].replace(value, '').strip()
                 scrollable = dest_scroll and not (is_clock_row or is_msg_row)
-                if not (vehicle_w or crowd_w or platform_w) or is_clock_row or is_msg_row:
-                    if not scrollable and _list_text_width(row[2]) > 82 and varinit.if_long == 128:
-                        for source, replacement in dicts.replace_list_destinations:
-                            row[2] = row[2].replace(source, replacement)
-                        try:
-                            row[2] = station_names_dict[row[2]]
-                        except Exception:
-                            pass
+                if not scrollable and _list_text_width(row[2]) > 82 and varinit.if_long == 128:
+                    for source, replacement in dicts.replace_list_destinations:
+                        row[2] = row[2].replace(source, replacement)
+                    try:
+                        row[2] = station_names_dict[row[2]]
+                    except Exception:
+                        pass
                 time_text = str(row[3])
                 is_countdown = time_text.strip().isdigit()
                 if int(varinit.settings.get('clocktime', 0)) != 1 and (not (is_clock_row or is_msg_row)) and is_countdown:
@@ -2359,14 +2241,8 @@ def _list_draw_departures(prepared_data):
                 col_right = min(varinit.if_long, multiple_offset + col_w - col_margin) if half else varinit.if_long
                 if is_clock_row:
                     col_right = varinit.if_long
-                line_clip = dest_x
-                use_platform = icon_space = use_crowd = 0
-                if icons_on and not (is_clock_row or is_msg_row):
-                    dest_x, time_x, use_platform, icon_space, use_crowd = _list_place_icons(
-                        icon_rows[x], (vehicle_w, crowd_w, platform_w), dest_x, time_x,
-                        col_right, x * row_step, icon_font, time_text)
-                gap = (2 if time_text else 0) + use_crowd
-                clip_r = min(col_right, time_x - gap) if gap or use_platform else col_right
+                gap = 2 if time_text else 0
+                clip_r = min(col_right, time_x - gap) if time_text else col_right
                 clip_r = max(dest_x, clip_r)
                 if is_clock_row:
                     clip_r = varinit.if_long
@@ -2378,10 +2254,7 @@ def _list_draw_departures(prepared_data):
                         dest_x, clip_r, x, row_step, mini, old_scroll, now)
                 if not use_scroll:
                     if not (is_clock_row or is_msg_row):
-                        if icon_space:
-                            dest = _list_abbreviate_with_icons(dest, available)
-                        else:
-                            dest = abbreviate_dest(dest, available)
+                        dest = abbreviate_dest(dest, available)
                     dest, _ = _list_fit_text(dest, available)
                     renderstring(dest, part, mini=mini,
                         sys_msg=clock_color if is_clock_row else False,
@@ -2389,11 +2262,11 @@ def _list_draw_departures(prepared_data):
                 else:
                     _update_nightcount(dest)
                 renderstring(time_text, part, mini=mini, sys_msg=min_color,
-                             start_x=time_x, clip_x=col_right-use_platform)
+                             start_x=time_x, clip_x=col_right)
                 if show_line and line and not (is_clock_row or is_msg_row):
                     line_x = multiple_offset + col_margin if half else multiple_offset
                     renderstring(line, part, mini=mini, sys_msg=lin_color,
-                                 start_x=line_x, clip_x=min(line_clip, time_x))
+                                 start_x=line_x, clip_x=min(dest_x, time_x))
     except Exception:
         hide_scroll_layers()
         raise
@@ -2441,7 +2314,6 @@ def _list_tick(now):
 
 
 def _list_exit():
-    _list_restore_icon_palette()
     _list_ticker.update(active=False,bitmap=None,identity=None,messages=[],index=0)
     _list_fetch['identity'] = None
     _list_state['built'] = False

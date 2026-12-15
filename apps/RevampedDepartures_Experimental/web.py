@@ -1,39 +1,36 @@
 import json
 from css import page_css, _html_cls, tab_title, app_navbar
-from dicts import language, flag as _flag_img, country_name
+from dicts import language, flag as _flag_img
 try:
     from skinloader import renderer_view_options, renderer_ui_profiles
 except Exception:
     renderer_view_options = None
     renderer_ui_profiles = None
 
-country_and_operators = {}
-country_and_operators['se'] = [['sweden', 'Sweden regional'], ['sl', 'SL (Stockholm)'], ['vt', 'VT (Västtrafik)'], ['fe', 'Trafikverkets färjor'], ['sj', 'SJ (Trafikverket)'], ['otraf', 'Östgötatrafiken'], ['vastmanland', 'VL (Västmanlands län)'], ['dt', 'DT (Dalatrafik)'], ['jlt', 'JLT (Jönköpings län)'], ['krono', 'KRONO (Kronobergs länstrafik)'], ['ul', 'UL (Uppsala län)'], ['klt', 'KLT (Kalmar länstrafik)'], ['orebro', 'Länstrafiken Örebro'], ['xt', 'X-Trafik (Gävleborg)'], ['varm', 'Värmlandstrafik - Karlstadsbuss'], ['skane', 'Skånetrafiken'], ['norrbotten', 'Norrbotten'], ['dintur', 'DinTur (Västernorrland)'], ['sormland', 'Sörmland (Endast tidtabell)']]
-country_and_operators['dk'] = [['kb', 'Scheduled'], ['dk_rt', 'Real-time (experimental)']]
-country_and_operators['lu'] = [['all', 'All of Luxembourg']]
-country_and_operators['no'] = [['no', 'Entur (entire Norway)']]
-country_and_operators['fi'] = [['all', 'All of Finland'], ['hsl', 'HSL']]
-country_and_operators['cr'] = [['za', 'ZET (Zagreb)']]
-country_and_operators['bg'] = [['so', 'Sofia']]
-country_and_operators['jp'] = [['tokyo', 'Tokyo']]
-country_and_operators['nl'] = [['all', 'Countrywide'], ['ns', 'Nederlandse Spoorwegen']]
-country_and_operators['ch'] = [['ch', 'Switzerland'], ['sbb', 'SBB']]
-country_and_operators['fr'] = [['sncf', 'SNCF'], ['idfm', 'IDFM (Paris)'], ['ilevia', 'Ilévia'], ['met', 'Le MET']]
-country_and_operators['lt'] = [['vil', 'Vilnius']]
-country_and_operators['be'] = [['sncb', 'SNCB'], ['stib', 'STIB'], ['delijn', 'De Lijn']]
-country_and_operators['uk'] = [['lo', 'Tfl (London)'], ['nr', 'National Rail']]
-country_and_operators['hu'] = [['bu', 'Budapest']]
-country_and_operators['us'] = [['nyc_subway', 'NYC Subway'], ['nyc_lirr', 'Long Island Rail Road'], ['nyc_mnr', 'Metro-North Railroad'], ['nyc_bus_bx', 'MTA Bus - Bronx'], ['nyc_bus_b', 'MTA Bus - Brooklyn'], ['nyc_bus_m', 'MTA Bus - Manhattan'], ['nyc_bus_q', 'MTA Bus - Queens'], ['nyc_bus_si', 'MTA Bus - Staten Island'], ['nyc_bus_co', 'MTA Bus Company'], ['boston', 'Boston (MBTA)'], ['minneapolis', 'Minneapolis-St Paul (Metro Transit)'], ['denver', 'Denver (RTD)']]
-country_and_operators['au'] = [['brisbane', 'Brisbane / South East Queensland (Translink)'], ['adelaide', 'Adelaide Metro']]
-country_and_operators['cz'] = [['pr', 'Prague (PID)']]
-country_and_operators['it'] = [['ro', 'Rome']]
-country_and_operators['pt'] = [['carris', 'Carris']]
-country_and_operators['pl'] = [['wa', 'Warsaw'], ['kr', 'Krakow'], ['kr_bus', 'Krakow buses'], ['kr_tram', 'Krakow trams'], ['wa_tram', 'Warszawa Tram'], ['plk', 'PLK']]
-country_and_operators['ro'] = [['bu', 'Bucharest']]
-country_and_operators['at'] = [['wl', 'Vienna']]
-country_and_operators['es'] = [['barcelona', 'Barcelona (AMB)'], ['renfe', 'Renfe Cercanías (commuter trains, all of Spain)']]
-country_and_operators['ie'] = [['all', 'All real-time operators']]
-country_and_operators['de'] = [['local', 'Germany (gtfs.de)'], ['db_trains', 'DB-trains (Deutsche Bahn)'], ['db', 'DB (all of Germany, trains and buses)'], ['be', 'Berlin (Unofficial API)'], ['vbb', 'VBB/BVG (Berlin-Brandenburg)'], ['vrr', 'VRR (Rhein-Ruhr)'], ['kvv', 'KVV (Karlsruhe)'], ['rmv', 'RMV (Frankfurt)'], ['hochbahn', 'HVV (Hamburg etc.)'], ['vrn', 'VRN (Rhein-Neckar)'], ['vbn', 'VBN (Bremen-Niedersachsen)'], ['vvo', 'VVO (Dresden)'], ['bsvg', 'BSVG (Braunschweig)'], ['gvh', 'ÜSTRA-GVH (Hannover)'], ['vag', 'VAG/VGN (Bayern)']]
+country_and_operators = {
+  "se":[["sl","SL (Stockholm)"],["vt","VT (Västtrafik)"],["otraf","Östgötatrafiken"],["vastmanland","VL (Västmanlands län)"],["dt","DT (Dalatrafik)"],["jlt","JLT (Jönköpings län)"],["krono","KRONO (Kronobergs länstrafik)"],["ul","UL (Uppsala län)"],["klt","KLT (Kalmar länstrafik)"],["orebro","Länstrafiken Örebro"],["xt","X-Trafik (Gävleborg)"],["varm","Värmlandstrafik - Karlstadsbuss"],["skane","Skånetrafiken"],["norrbotten","Norrbotten"],["fe","Trafikverkets färjor"],["dintur","DinTur (Västernorrland)"],["sj","SJ (Trafikverket)"],["sormland","Sörmland (Endast tidtabell)"]],
+  "dk":[["kb","Scheduled"],["dk_rt","Real-time (experimental)"]],
+  "lu":[["all","All of Luxembourg"]],
+  "no":[["no","Entur (entire Norway)"]],
+  "fi":[["all","All of Finland"], ["hsl","HSL"]],
+  "cr":[["za","ZET (Zagreb)"]],
+  "nl":[["all","Countrywide"], ["ns","Nederlandse Spoorwegen"]],
+  "ch":[["ch","Switzerland"],["sbb","SBB"]],
+  "fr":[["sncf","SNCF"], ["idfm","IDFM (Paris)"], ["ilevia","Ilévia"], ["met","Le MET"]],
+  "lt":[["vil","Vilnius"]],
+  "be":[["sncb","SNCB"], ["stib","STIB"], ["delijn","De Lijn"]],
+  "uk":[["lo","Tfl (London)"],["nr","National Rail"]],
+  "hu":[["bu","Budapest"]],
+  "us":[["nyc_subway","NYC Subway"],["nyc_lirr","Long Island Rail Road"],["nyc_mnr","Metro-North Railroad"],["nyc_bus_bx","MTA Bus - Bronx"],["nyc_bus_b","MTA Bus - Brooklyn"],["nyc_bus_m","MTA Bus - Manhattan"],["nyc_bus_q","MTA Bus - Queens"],["nyc_bus_si","MTA Bus - Staten Island"],["nyc_bus_co","MTA Bus Company"]],
+  "cz":[["pr","Prague (PID)"]],
+  "it":[["ro","Rome"]],
+  "pt":[["carris","Carris"]],
+  "pl":[["wa","Warsaw"],["kr","Krakow"],["wa_tram","Warszawa Tram"],["plk","PLK"]],
+  "at":[["wl","Vienna"]],
+  "es":[["barcelona","Barcelona (AMB)"]],
+  "ie":[["all","All real-time operators"]],
+  "de":[["local","Germany (gtfs.de)"],["db_trains","DB-trains (Deutsche Bahn)"],["be","Berlin (Unofficial API)"],["vbb","VBB/BVG (Berlin-Brandenburg)"],["vrr","VRR (Rhein-Ruhr)"],["kvv","KVV (Karlsruhe)"],["rmv","RMV (Frankfurt)"],["hochbahn","HVV (Hamburg etc.)"],["vrn","VRN (Rhein-Neckar)"],["vbn","VBN (Bremen-Niedersachsen)"],["vvo","VVO (Dresden)"]]
+}
 
 def _opt(val, cur, label):
     s = " selected" if str(val) == str(cur) else ""
@@ -123,7 +120,6 @@ PAGE_TPL = """<!DOCTYPE html>
 {CUSTOM_SCROLL_HTML}
 {CLOCK_INLINE_HTML}
 {VIEW_COLOR_TOGGLES}
-{LIST_ICONS_CARD}
 {PORTED_SKIN_OPTIONS}
 </div>
 <div class="card"><details>
@@ -188,7 +184,7 @@ var st=STN[selectedStation],enabled=!!(st&&String(st.op).toLowerCase()==='sl');
 nh.style.opacity=enabled?'1':'.35';
 nh.querySelectorAll('button').forEach(function(b){b.disabled=!enabled;b.classList.toggle('on',b.dataset.v===String(enabled?nightBusPreference:0));});
 }
-function toggleDropdown(e){e.stopPropagation();var dd=document.getElementById('opdd');dd.classList.toggle('open');if(dd.classList.contains('open')&&STN[selectedStation])pickC(STN[selectedStation].co);}
+function toggleDropdown(e){e.stopPropagation();document.getElementById('opdd').classList.toggle('open');}
 document.addEventListener('click',function(e){var dd=document.getElementById('opdd');if(dd&&!dd.contains(e.target))dd.classList.remove('open');});
 function pickScr(n){fetch('/?screen='+n);var d=STN[n];if(!d)return;selectedStation=String(n);updateNightBusHighlight();document.querySelectorAll('.scr-btn').forEach(function(b){b.classList.toggle('act',b.textContent==String(n));});var co=d.co,op=d.op.toLowerCase();var el=document.querySelector('.dd-grid img[data-c="'+co+'"]');var f=el?el.outerHTML.replace(/dd-sel/g,'')+' ':'';var nm=d.op?d.op.toUpperCase():'OPERATOR';var ops=OPS[co]||[];for(var i=0;i<ops.length;i++){if(ops[i][0]===op){nm=ops[i][1];break;}}document.getElementById('opbtn').innerHTML=f+nm+' &#9660;';document.getElementById('sstring').placeholder=d.ms||'';var cb={METRO:d.M,BUS:d.B,TRAIN:d.T,TRAM:d.R,SHIP:d.S,r:d.r,g:d.g,b:d.b};for(var k in cb){var e=document.getElementById(k);if(e)e.checked=!!cb[k];}var sl=document.getElementById('slsection');if(sl)sl.style.display=op==='sl'?'':'none';var nb=document.getElementById('night_buses');if(nb)nb.checked=!!d.bo;var nbr=document.getElementById('night-buses-row');if(nbr)nbr.style.display=d.B?'':'none';var nbs=document.getElementById('night-buses-separator');if(nbs)nbs.style.display=d.B?'':'none';var mfr=document.getElementById('metro-filter-row');if(mfr)mfr.style.display=d.M?'':'none';var mfs=document.getElementById('metro-filter-separator');if(mfs)mfs.style.display=d.M?'':'none';var of2=document.getElementById('offset');if(of2)of2.value=d.of;var di=document.getElementById('direction');if(di)di.value=d.di;}
 function pickC(c){var d=document.getElementById('ddops');d.innerHTML='';var ops=OPS[c]||[];for(var i=0;i<ops.length;i++){var a=document.createElement('a');a.href='#';a.textContent=ops[i][1];(function(cc,code,name){a.onclick=function(e){e.preventDefault();chCO(cc,code,name);return false;};})(c,ops[i][0],ops[i][1]);d.appendChild(a);}document.querySelectorAll('.dd-grid img').forEach(function(im){im.classList.toggle('dd-sel',im.dataset.c===c);});}
@@ -201,7 +197,7 @@ el.classList.add('on');
 fetch('/?station_selection_mode='+encodeURIComponent(v)).then(function(){location.reload();});
 }
 function setLongDestinations(v,el){if(el.disabled)return;var controls=document.querySelectorAll('.dest-scroll-option .seg');controls.forEach(function(p){p.querySelectorAll('button').forEach(function(b){b.disabled=true;});});fetch('/?dest_scroll='+v).then(function(r){if(r.ok)controls.forEach(function(p){p.dataset.preference=String(v);});}).catch(function(){}).then(updatePortedControls);}
-function setFont(v,el){fetch('/?font_size='+v).then(function(r){if(r.ok)location.reload();});var bs=el.parentNode.querySelectorAll('button');bs.forEach(function(b){b.classList.remove('on');});el.classList.add('on');}
+function setFont(v,el){fetch('/?font_size='+v);var bs=el.parentNode.querySelectorAll('button');bs.forEach(function(b){b.classList.remove('on');});el.classList.add('on');}
 function setColor(v,el){fetch('/?color='+v);el.parentNode.querySelectorAll('.color-swatch-btn').forEach(function(b){b.classList.remove('active');});el.classList.add('active');}
 function updateScrollPositionOptions(c){
 var sel=document.getElementById('custom_scroll_position');if(!sel)return;
@@ -304,7 +300,6 @@ var setDisplay=function(id,on){var e=document.getElementById(id);if(e)e.style.di
 setDisplay('custom-scroll-section',!!c.scroll_text);
 setDisplay('list-scroll-section',String(mode)==='list');
 setDisplay('list-font-section',String(mode)==='list');
-setDisplay('list-icons-section',!!c.icons);
 setDisplay('custom-scroll-position-row',!!c.scroll_position);
 setDisplay('custom-scroll-position-separator',!!c.scroll_position);
 setDisplay('dlr-scroll-delay-row',!!c.message_interval);
@@ -422,7 +417,7 @@ def _build_1(ctx):
     country_flag = _flag_img(co)
     _p = ["<div class='dd-grid'>"]
     for c in country_and_operators:
-        _p.append(_flag_img(c).replace("<img ", "<img title=\"" + country_name(c) + "\" ").replace("<img ", "<img onclick=\"pickC('" + c + "')\" data-c='" + c + "' "))
+        _p.append(_flag_img(c).replace("<img ", "<img onclick=\"pickC('" + c + "')\" data-c='" + c + "' "))
     _p.append("</div><div class='dd-ops' id='ddops'></div>")
     combined_list = "".join(_p)
     import json
@@ -1330,29 +1325,6 @@ def _build_18(ctx):
     _v['HTML_CLASS'] = _html_cls()
 
 
-def _build_icons(ctx):
-    functions = ctx["functions"]
-    s = ctx["s"]
-    _active_controls = ctx["_active_controls"]
-    _combined_station_mode = ctx.get("_combined_station_mode", False)
-    _icons_available = functions.list_icon_availability()
-    _icon_parts = ['<div id="list-icons-section" style="', ('' if _active_controls.get('icons') or _combined_station_mode else 'display:none;'), '"><div style="border-top:1px solid var(--border);margin:10px 0"></div><details><summary>ℹ️ Icons</summary>']
-    for _key, _color, _label, _help in (
-        ('list_icons','list_icon_color','Transport icons','Vehicle type beside the line number.'),
-        ('crowd_icons','crowd_color','Crowding icons','Shown when occupancy data is provided; not available in side-by-side layouts.'),
-        ('platform','platform_color','Platform indicators','Small font, single-column List only. Requires platform data.')):
-        _enabled = _icons_available[_key]
-        _switch = _chk(_key, s.get(_key,0) if _enabled else 0, '/?'+_key+'=switch', _label)
-        if not _enabled: _switch = _switch.replace('type="checkbox"','type="checkbox" disabled')
-        _icon_parts.extend(['<div style="', '' if _enabled else 'opacity:.4;', '">', _switch, '<small>', _help, '</small>',
-            '<div class="toggle-row"><label class="toggle-label" for="',_color,'">Colour</label><select class="form-control" style="width:100px;max-width:100px;flex:0 0 100px" id="',_color,'" data-p="',_color,'" data-e="change"', '' if _enabled else ' disabled', '>',
-            ''.join(_opt(v,s.get(_color,'orange'),v[:1].upper()+v[1:]) for v in functions.LIST_ICON_COLORS), '</select></div></div>'])
-    if not any(_icons_available.values()): _icon_parts.append('<small>Icons unavailable in this layout.</small>')
-    _icon_parts.append('</details></div>')
-    list_icons_card = ''.join(_icon_parts)
-    ctx["_v"]["LIST_ICONS_CARD"] = list_icons_card
-
-
 def _build_19(ctx):
     T = ctx.get('T')
     _format_attr = ctx.get('_format_attr')
@@ -1394,7 +1366,6 @@ def html():
     _build_16(ctx)
     _build_17(ctx)
     _build_18(ctx)
-    _build_icons(ctx)
     return _build_19(ctx)
 
 

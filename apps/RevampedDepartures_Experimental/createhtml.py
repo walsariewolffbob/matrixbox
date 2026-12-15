@@ -626,22 +626,6 @@ def huvudsidan(request):
             varinit.settings["list_line_display"] = mode
         functions.request_view_rebuild()
         return (200, {}, "")
-    elif any(k in request.params for k in ("list_icons", "crowd_icons", "platform", "list_icon_color", "crowd_color", "platform_color")):
-        if functions.get_skin() != "list": return (400, {}, "Icons require List")
-        available = functions.list_icon_availability()
-        for key, color in (("list_icons","list_icon_color"),("crowd_icons","crowd_color"),("platform","platform_color")):
-            if key not in request.params and color not in request.params: continue
-            if not available[key]: return (400, {}, "Icon unavailable in this layout")
-            if key in request.params:
-                value = request.params[key]
-                if value not in ("switch","0","1"): return (400, {}, "Invalid icon setting")
-                varinit.settings[key] = 1-int(varinit.settings.get(key,0)) if value == "switch" else int(value)
-            if color in request.params:
-                value = request.params[color]
-                if value not in functions.LIST_ICON_COLORS: return (400, {}, "Invalid icon colour")
-                varinit.settings[color] = value
-        functions.request_view_rebuild()
-        return (200, {}, "")
     elif "listcolor_time" in request.params:
         varinit.settings["listcolor_time"] = 1 - int(varinit.settings.get("listcolor_time", 0))
         functions.request_view_rebuild()
