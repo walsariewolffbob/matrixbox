@@ -1,106 +1,62 @@
 import json
-css = ""
-try: from css import _css as css
-except: pass
-from dicts import language, flag as _flag_img
+from css import page_css
+from web_interface import navbar, _html_cls, tab_title
+from dicts import language, flag as _flag_img, country_name
 try:
     from skinloader import renderer_view_options, renderer_ui_profiles
 except Exception:
     renderer_view_options = None
     renderer_ui_profiles = None
 
-country_and_operators = {
-  "se":[["sl","SL (Stockholm)"],["vt","VT (Västtrafik)"],["otraf","Östgötatrafiken"],["vastmanland","VL (Västmanlands län)"],["dt","DT (Dalatrafik)"],["jlt","JLT (Jönköpings län)"],["krono","KRONO (Kronobergs länstrafik)"],["ul","UL (Uppsala län)"],["klt","KLT (Kalmar länstrafik)"],["orebro","Länstrafiken Örebro"],["xt","X-Trafik (Gävleborg)"],["varm","Värmlandstrafik - Karlstadsbuss"],["skane","Skånetrafiken"],["norrbotten","Norrbotten"],["fe","Trafikverkets färjor"],["dintur","DinTur (Västernorrland)"],["sj","SJ (Trafikverket)"],["sormland","Sörmland (Endast tidtabell)"]],
-  "dk":[["kb","Scheduled"],["dk_rt","Real-time (experimental)"]],
-  "lu":[["all","All of Luxembourg"]],
-  "no":[["no","Entur (entire Norway)"]],
-  "fi":[["all","All of Finland"], ["hsl","HSL"]],
-  "cr":[["za","ZET (Zagreb)"]],
-  "nl":[["all","Countrywide"], ["ns","Nederlandse Spoorwegen"]],
-  "ch":[["ch","Switzerland"],["sbb","SBB"]],
-  "fr":[["sncf","SNCF"], ["idfm","IDFM (Paris)"], ["ilevia","Ilévia"], ["met","Le MET"]],
-  "lt":[["vil","Vilnius"]],
-  "be":[["sncb","SNCB"], ["stib","STIB"], ["delijn","De Lijn"]],
-  "uk":[["lo","Tfl (London)"],["nr","National Rail"]],
-  "hu":[["bu","Budapest"]],
-  "us":[["nyc_subway","NYC Subway"],["nyc_lirr","Long Island Rail Road"],["nyc_mnr","Metro-North Railroad"],["nyc_bus_bx","MTA Bus - Bronx"],["nyc_bus_b","MTA Bus - Brooklyn"],["nyc_bus_m","MTA Bus - Manhattan"],["nyc_bus_q","MTA Bus - Queens"],["nyc_bus_si","MTA Bus - Staten Island"],["nyc_bus_co","MTA Bus Company"]],
-  "cz":[["pr","Prague (PID)"]],
-  "it":[["ro","Rome"]],
-  "pt":[["carris","Carris"]],
-  "pl":[["wa","Warsaw"],["kr","Krakow"],["wa_tram","Warszawa Tram"],["plk","PLK"]],
-  "at":[["wl","Vienna"]],
-  "es":[["barcelona","Barcelona (AMB)"]],
-  "ie":[["all","All real-time operators"]],
-  "de":[["local","Germany (gtfs.de)"],["db_trains","DB-trains (Deutsche Bahn)"],["be","Berlin (Unofficial API)"],["vbb","VBB/BVG (Berlin-Brandenburg)"],["vrr","VRR (Rhein-Ruhr)"],["kvv","KVV (Karlsruhe)"],["rmv","RMV (Frankfurt)"],["hochbahn","HVV (Hamburg etc.)"],["vrn","VRN (Rhein-Neckar)"],["vbn","VBN (Bremen-Niedersachsen)"],["vvo","VVO (Dresden)"]]
-}
+country_and_operators = {'se': [['sweden', 'Sweden regional'], ['sl', 'SL (Stockholm)'], ['vt', 'VT (Västtrafik)'], ['fe', 'Trafikverkets färjor'], ['sj', 'SJ (Trafikverket)'], ['otraf', 'Östgötatrafiken'], ['vastmanland', 'VL (Västmanlands län)'], ['dt', 'DT (Dalatrafik)'], ['jlt', 'JLT (Jönköpings län)'], ['krono', 'KRONO (Kronobergs länstrafik)'], ['ul', 'UL (Uppsala län)'], ['klt', 'KLT (Kalmar länstrafik)'], ['orebro', 'Länstrafiken Örebro'], ['xt', 'X-Trafik (Gävleborg)'], ['varm', 'Värmlandstrafik - Karlstadsbuss'], ['skane', 'Skånetrafiken'], ['norrbotten', 'Norrbotten'], ['dintur', 'DinTur (Västernorrland)'], ['sormland', 'Sörmland (Endast tidtabell)']], 'dk': [['kb', 'Scheduled'], ['dk_rt', 'Real-time (experimental)']], 'lu': [['all', 'All of Luxembourg']], 'no': [['no', 'Entur (entire Norway)']], 'fi': [['all', 'All of Finland'], ['hsl', 'HSL']], 'cr': [['za', 'ZET (Zagreb)']], 'bg': [['so', 'Sofia']], 'jp': [['tokyo', 'Tokyo']], 'nl': [['all', 'Countrywide'], ['ns', 'Nederlandse Spoorwegen']], 'ch': [['ch', 'Switzerland'], ['sbb', 'SBB']], 'fr': [['sncf', 'SNCF'], ['idfm', 'IDFM (Paris)'], ['ilevia', 'Ilévia'], ['met', 'Le MET']], 'lt': [['vil', 'Vilnius']], 'be': [['sncb', 'SNCB'], ['stib', 'STIB'], ['delijn', 'De Lijn']], 'uk': [['lo', 'Tfl (London)'], ['nr', 'National Rail']], 'hu': [['bu', 'Budapest']], 'us': [['nyc_subway', 'NYC Subway'], ['nyc_lirr', 'Long Island Rail Road'], ['nyc_mnr', 'Metro-North Railroad'], ['nyc_bus_bx', 'MTA Bus - Bronx'], ['nyc_bus_b', 'MTA Bus - Brooklyn'], ['nyc_bus_m', 'MTA Bus - Manhattan'], ['nyc_bus_q', 'MTA Bus - Queens'], ['nyc_bus_si', 'MTA Bus - Staten Island'], ['nyc_bus_co', 'MTA Bus Company'], ['boston', 'Boston (MBTA)'], ['minneapolis', 'Minneapolis-St Paul (Metro Transit)'], ['denver', 'Denver (RTD)']], 'au': [['brisbane', 'Brisbane / South East Queensland (Translink)'], ['adelaide', 'Adelaide Metro']], 'cz': [['pr', 'Prague (PID)']], 'it': [['ro', 'Rome']], 'pt': [['carris', 'Carris']], 'pl': [['wa', 'Warsaw'], ['kr', 'Krakow'], ['kr_bus', 'Krakow buses'], ['kr_tram', 'Krakow trams'], ['wa_tram', 'Warszawa Tram'], ['plk', 'PLK']], 'ro': [['bu', 'Bucharest']], 'at': [['wl', 'Vienna']], 'es': [['barcelona', 'Barcelona (AMB)'], ['renfe', 'Renfe Cercanías (commuter trains, all of Spain)']], 'ie': [['all', 'All real-time operators']], 'de': [['local', 'Germany (gtfs.de)'], ['db_trains', 'DB-trains (Deutsche Bahn)'], ['db', 'DB (all of Germany, trains and buses)'], ['be', 'Berlin (Unofficial API)'], ['vbb', 'VBB/BVG (Berlin-Brandenburg)'], ['vrr', 'VRR (Rhein-Ruhr)'], ['kvv', 'KVV (Karlsruhe)'], ['rmv', 'RMV (Frankfurt)'], ['hochbahn', 'HVV (Hamburg etc.)'], ['vrn', 'VRN (Rhein-Neckar)'], ['vbn', 'VBN (Bremen-Niedersachsen)'], ['vvo', 'VVO (Dresden)'], ['bsvg', 'BSVG (Braunschweig)'], ['gvh', 'ÜSTRA-GVH (Hannover)'], ['vag', 'VAG/VGN (Bayern)']]}
+# Keep the bundled catalogue as a minimum, even if an older data file is present.
+try:
+    with open("operators.json", "rb") as _operators_file:
+        _catalogue = json.loads(_operators_file.read().decode("utf-8"))["operators"]
+    for _country, _entries in _catalogue.items():
+        if not isinstance(_country, str) or not isinstance(_entries, list):
+            continue
+        _target = country_and_operators.setdefault(_country, [])
+        for _entry in _entries:
+            if not isinstance(_entry, (list, tuple)) or len(_entry) != 2 or not isinstance(_entry[0], str) or not isinstance(_entry[1], str):
+                continue
+            for _index, _existing in enumerate(_target):
+                if _existing[0] == _entry[0]:
+                    _target[_index] = list(_entry)
+                    break
+            else:
+                _target.append(list(_entry))
+    del _catalogue
+    print("RevampedDepartures operator catalogue: merged operators.json")
+except Exception as _error:
+    print("RevampedDepartures operator catalogue: using bundled entries:", _error)
+print("RevampedDepartures operators:", len(country_and_operators), "countries,", sum(len(_entries) for _entries in country_and_operators.values()), "operators")
 
 def _opt(val, cur, label):
     s = " selected" if str(val) == str(cur) else ""
     return "<option value='" + str(val) + "'" + s + ">" + label + "</option>"
-
 
 def _chk(name, val, url, label):
     c = " checked" if int(val) else ""
     return ('<div class="toggle-row"><label for="' + name + '" class="toggle-label">' + label + '</label>'
             '<label class="switch"><input type="checkbox" id="' + name + '" data-u="' + url + '"' + c + '><span class="slider"></span></label></div>')
 
-
 def _traffic_chip(name, val, url, label):
     c = ' checked' if int(val) else ''
     return ('<input type="checkbox" class="btn-check traffic-check" id="' + name + '" data-u="' + url + '"' + c + '>'
             '<label class="traffic-chip" for="' + name + '">' + label + '</label>')
 
-
-def _rssi(functions):
-    try:
-        ai = functions.wifi.radio.ap_info
-        return ai.rssi if ai else -100
-    except Exception:
-        return -100
-
-
-def _sig_bars(rssi):
-    n = 5 if rssi > -45 else 4 if rssi > -55 else 3 if rssi > -65 else 2 if rssi > -75 else 1 if rssi > -85 else 0
-    bars = "".join('<i class="' + ("on" if i < n else "") + '"></i>' for i in range(5))
-    return '<span class="sig" id="sig" title="' + str(rssi) + ' dBm">' + bars + "</span>"
-
-
 PAGE_TPL = """<!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1" charset="UTF-8">
-<link href="data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsQAAA7EAZUrDhsAAAA/SURBVDhPY2RgYPgPxGQDsAFAAOGRCBgZGREGgDikAJgeJiifbDDwBuAMRPQwwaVmGITBqAHUykwQLjmAgQEA3oYYFR16cP8AAAAASUVORK5CYII=" rel="icon" type="image/x-icon"/>
+<html{HTML_CLASS}><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{TITLE}</title><style>{CSS}.advanced-table{border-collapse:collapse}.advanced-table td{border-bottom:1px solid var(--border)}.advanced-table tr:last-child td{border-bottom:1px solid var(--border)}.advanced-button-row{padding:10px 0;border-bottom:1px solid var(--border)}.advanced-toggle-row.toggle-row{border-bottom:1px solid var(--border)}.advanced-toggle-row.toggle-row:last-child{border-bottom:1px solid var(--border)}.advanced-group{margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface2)}.advanced-group>summary{display:flex;align-items:center;justify-content:space-between}.advanced-group>summary::after{content:"▾"}.advanced-group[open]>summary::after{content:"▴"}.advanced-group[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:0}.advanced-group .advanced-table:last-child tr:last-child td{border-bottom:none}.advanced-group .toggle-row:last-child{border-bottom:none}.advanced-scroll-label{margin:0;font-size:.85rem;color:var(--text);text-transform:none;letter-spacing:0;font-weight:500}</style></head><body>
-<nav class="navbar">
-<a class="nav-x" href="/exit" title="Exit" style="margin-left:0;margin-right:4px">&#8592;</a>
-<span class="nav-title">{HEADER}</span>
-<div class="nav-spacer"></div>
-<div class="nav-info"><span id="clk"></span><span>{IP_DISPLAY}</span></div>
-{SIG_BARS}
-<button type="button" class="nav-led{LED_OFF_CLS}" id="ledbtn" onclick="fetch('/?onoff=active').then(function(r){return r.json()}).then(function(s){document.getElementById('ledbtn').classList.toggle('led-off',!s.on)})" title="Turn display on/off">&#x1F4A1;</button>
-<a class="nav-x" href="/exit" title="Exit">&#x2715;</a>
-</nav>
+{NAVBAR}
 <div class="page">
-<form method="post" action="/">
-<div class="card">
-<div class="section-title">{T_CONNECTIONS}</div>
-<div class="form-row">
-<div class="col">
-<label for="ssid"><a href="#" onclick="doScan();return false" title="Scan">&#128268;</a> {T_WIFI_LABEL}</label>
-<select id="ssid" class="form-control" name="ssid" data-p="ssid" data-e="change" {NET_DIS}>{SSID_OPTIONS}</select>
-</div>
-<div class="col">
-<label for="password">{T_PASSWORD}</label>
-<input type="text" id="password" class="form-control" name="password" placeholder="*******" data-p="password" data-e="blur" data-enc="1" {NET_DIS}>
-</div>
-</div>
-<button type="button" class="btn btn-outline-secondary btn-sm" id="connect_wifi" style="margin-top:10px" data-u="/?connect_wifi=true" {NET_DIS}>{T_CONNECT}</button>
-{CONNECTION_ADVANCED}
-</div>
 <div class="card">
 <div class="section-title">Station selection</div>
 {STATION_SELECTION_MODE}
 <div class="form-row" style="margin-top:12px">
 <div class="dropdown" id="opdd"><button type="button" class="dropbtn" id="opbtn" {OPBTN_PULSE} onclick="toggleDropdown(event)">{COUNTRY_FLAG} {OPERATOR} &#9660;</button>
-<div class="dropdown-content">{COMBINED_LIST}</div></div>
+<div class="dropdown-content" style="max-height:65vh;overflow-y:auto;max-width:85vw">{COMBINED_LIST}</div></div>
 <div id="screenbtns" style="{SCREEN_BTN_DISP}display:flex;align-items:center;gap:6px">
 <span style="font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Editing</span>
 {SCREEN_BUTTONS}
@@ -139,14 +95,6 @@ PAGE_TPL = """<!DOCTYPE html>
 {SL_SECTION}
 </div>
 <div class="card">
-<div class="grp">
-<div class="form-row">{CLOCKTIME_CHK}<div class="col">
-<label for="maxdest">{T_NO_DEPARTURES}</label>
-<select id="maxdest" name="maxdest" class="form-control" data-p="maxdest" data-e="change"{MAXDEST_DISABLED}>{MAXDEST_OPTIONS}</select>
-</div></div></div>
-{SLEEP_CHK}
-</div>
-<div class="card">
 {SKIN_CHK}
 <div id="view-size-warning" style="display:none;margin:8px 0 0;color:#d99;font-size:.78rem"></div>
 {SCROLL_SECTION}
@@ -154,10 +102,11 @@ PAGE_TPL = """<!DOCTYPE html>
 {CUSTOM_SCROLL_HTML}
 {CLOCK_INLINE_HTML}
 {VIEW_COLOR_TOGGLES}
+{LIST_ICONS_CARD}
 {PORTED_SKIN_OPTIONS}
 </div>
 <div class="card"><details>
-<summary>&#9881; {T_ADVANCED}</summary>
+<summary>{T_ADVANCED}</summary>
 {BUTTON_MODE_CHK}
 <details class="advanced-group"><summary>Screen</summary>
 <table class="advanced-table">
@@ -165,32 +114,44 @@ PAGE_TPL = """<!DOCTYPE html>
 </table>
 {SHOW_STATION_CHK}
 {RT_INDICATOR_CHK}
+{SLEEP_CHK}
+{SCREEN_ACTIONS}
 <table class="advanced-table">
 <tr><td><b>{T_NO_MORE_DEP}</b></td><td><input type="text" id="no_more_departures" class="form-control" style="width:160px;display:inline" placeholder="{NO_MORE_DEP_VAL}" data-p="no_more_departures" data-e="blur" data-enc="1"></td></tr>
 </table>
 </details>
 <details class="advanced-group"><summary>Formatting</summary>
+<div class="grp" style="padding-top:10px">
+<div class="form-row">{CLOCKTIME_CHK}<div class="col">
+<label for="maxdest">{T_NO_DEPARTURES}</label>
+<select id="maxdest" name="maxdest" class="form-control" data-p="maxdest" data-e="change"{MAXDEST_DISABLED}>{MAXDEST_OPTIONS}</select>
+</div></div></div>
 <table class="advanced-table">
 <tr><td><b>{T_LINE_LENGTH}</b></td><td><input type="text" id="line_length" class="form-control" style="width:80px;display:inline" placeholder="{LINE_LENGTH_VAL}" data-p="line_length" data-e="blur"><br><small>{T_LINE_LENGTH_HELP}</small></td></tr>
 </table>
-<div class="advanced-button-row"><label class="control-label" style="margin-bottom:6px">Long destinations</label>{DEST_SCROLL_INLINE}</div>
 <table class="advanced-table">
 <tr><td><b>Strip from destination</b></td><td><input type="text" id="strip_dest" class="form-control" style="width:160px;display:inline" placeholder="{STRIP_DEST_VAL}" data-p="strip_dest" data-e="blur" data-enc="1"></td></tr>
 <tr><td><b>Dest. abbreviations</b></td><td><input type="text" id="dest_abbrev" class="form-control" style="width:160px;display:inline" value="{DEST_ABBREV_VAL}" data-p="dest_abbrev" data-e="blur" data-enc="1"></td></tr>
-<tr><td><b>{T_MINS}</b></td><td><input type="text" id="mins" class="form-control" style="width:160px;display:inline" placeholder="{MINS_VAL}" data-p="mins" data-e="blur" data-enc="1"></td></tr>
-<tr><td><b>Now text</b></td><td><input type="text" id="now_text" class="form-control" style="width:160px;display:inline" placeholder="{NOW_TEXT_VAL}" data-p="now_text" data-e="blur" data-enc="1"></td></tr>
+<tr><td><b>{T_MINS}</b></td><td><input type="text" id="mins" class="form-control" style="width:160px;display:inline" value="{MINS_VAL}" data-p="mins" data-e="blur" data-enc="1"></td></tr>
+<tr><td><b>Now text</b></td><td>{NOW_STYLE_SEG}<br><input type="text" id="now_text" class="form-control" style="width:160px;display:inline;margin-top:5px" value="{NOW_TEXT_VAL}" data-p="now_text" data-e="blur" data-enc="1"{NOW_DISABLED}></td></tr>
 </table>
 {XS_LINE_ID_CHK}
 </details>
+<details class="advanced-group"><summary>Connections</summary>
+{CONNECTION_OPTIONS}
 {DNS_SECTION}
+</details>
+<details class="advanced-group" id="developer-settings"><summary>Developer</summary>
+{DEVELOPER_OPTIONS}
+<div class="toggle-row" style="display:block"><label class="toggle-label" for="latest-error">Latest error code</label><pre id="latest-error" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-size:.78rem;margin:6px 0 0">{LATEST_ERROR}</pre></div>
+</details>
 <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:center"><a href="/skinstore" class="btn btn-ghost btn-sm" style="text-align:center;text-decoration:none">Download skins</a></div>
 </details></div>
-<button type="button" class="btn btn-full" data-u="/?save=true">&#128190; {T_SAVE}</button>
+<button type="button" class="btn btn-full" data-u="/?save=true">{T_SAVE}</button>
 <div style="text-align:center;margin-top:14px"><small>For support, visit <a href="https://shop.t-skylt.se/">T-Skylt.se</a><br>Unofficial app by B.WW. See <a href="https://github.com/walsariewolffbob/matrixbox">GitHub</a></small></div>
 <div id="opsdata" style="display:none">{OPS_JSON}</div>
 <div id="stndata" style="display:none">{STN_JSON}</div>
 <script>
-function _ck(){var d=new Date(),h=d.getHours(),m=d.getMinutes();document.getElementById('clk').textContent=(h<10?'0':'')+h+':'+(m<10?'0':'')+m;}_ck();setInterval(_ck,15000);
 var OPS=JSON.parse(document.getElementById('opsdata').textContent);var STN=JSON.parse(document.getElementById('stndata').textContent);
 var selectedStation=String({SELECTED_STATION});
 var nightBusPreference={NIGHT_BUS_PREFERENCE};
@@ -198,8 +159,8 @@ function updatePortedControls(){
 var st=STN[selectedStation],swiss=!!(st&&(String(st.co).toLowerCase()==='ch'||String(st.op).toLowerCase()==='sl'));
 var vb=document.getElementById('vbz_color');
 if(vb){vb.style.opacity=swiss?'1':'.35';vb.querySelectorAll('button').forEach(function(b){b.disabled=!swiss;b.classList.toggle('on',b.dataset.v===(swiss?vb.dataset.preference:'0'));});}
-var sc=document.getElementById('DEST_SCROLL'),skin=document.getElementById('skin');
-if(sc){var locked=!!(skin&&(skin.value==='ubahn'||skin.value==='vbz'));sc.style.opacity=locked?'.35':'1';sc.querySelectorAll('button').forEach(function(b){b.disabled=locked;b.classList.toggle('on',b.dataset.v===(locked?'0':sc.dataset.preference));});}
+var skin=document.getElementById('skin'),mode=skin?String(skin.value):{ACTIVE_SKIN};
+document.querySelectorAll('.dest-scroll-option').forEach(function(row){var c=(VIEW_PROFILES[mode]||{}).controls||{};row.style.display=c.long_destinations&&((row.dataset.placement==='card')===!!c.line_minute_colour)?'':'none';var sc=row.querySelector('.seg');sc.querySelectorAll('button').forEach(function(b){b.disabled=false;b.classList.toggle('on',b.dataset.v===sc.dataset.preference);});});
 }
 function setPortedOption(el){
 if(el.disabled)return;var p=el.parentNode,v=el.dataset.v;
@@ -212,21 +173,20 @@ var st=STN[selectedStation],enabled=!!(st&&String(st.op).toLowerCase()==='sl');
 nh.style.opacity=enabled?'1':'.35';
 nh.querySelectorAll('button').forEach(function(b){b.disabled=!enabled;b.classList.toggle('on',b.dataset.v===String(enabled?nightBusPreference:0));});
 }
-function toggleDropdown(e){e.stopPropagation();document.getElementById('opdd').classList.toggle('open');}
+function toggleDropdown(e){e.stopPropagation();var dd=document.getElementById('opdd');dd.classList.toggle('open');if(dd.classList.contains('open')){var st=STN[selectedStation];if(st&&st.co)pickC(st.co.toLowerCase());}}
 document.addEventListener('click',function(e){var dd=document.getElementById('opdd');if(dd&&!dd.contains(e.target))dd.classList.remove('open');});
-function pickScr(n){fetch('/?screen='+n);var d=STN[n];if(!d)return;selectedStation=String(n);updateNightBusHighlight();document.querySelectorAll('.scr-btn').forEach(function(b){b.classList.toggle('act',b.textContent==String(n));});var co=d.co,op=d.op.toLowerCase();var el=document.querySelector('.dd-grid img[data-c="'+co+'"]');var f=el?el.outerHTML.replace(/dd-sel/g,'')+' ':'';var nm=d.op?d.op.toUpperCase():'OPERATOR';var ops=OPS[co]||[];for(var i=0;i<ops.length;i++){if(ops[i][0]===op){nm=ops[i][1];break;}}document.getElementById('opbtn').innerHTML=f+nm+' &#9660;';document.getElementById('sstring').placeholder=d.ms||'';var cb={METRO:d.M,BUS:d.B,TRAIN:d.T,TRAM:d.R,SHIP:d.S,r:d.r,g:d.g,b:d.b};for(var k in cb){var e=document.getElementById(k);if(e)e.checked=!!cb[k];}var sl=document.getElementById('slsection');if(sl)sl.style.display=op==='sl'?'':'none';var nb=document.getElementById('night_buses');if(nb)nb.checked=!!d.bo;var nbr=document.getElementById('night-buses-row');if(nbr)nbr.style.display=d.B?'':'none';var nbs=document.getElementById('night-buses-separator');if(nbs)nbs.style.display=d.B?'':'none';var mfr=document.getElementById('metro-filter-row');if(mfr)mfr.style.display=d.M?'':'none';var mfs=document.getElementById('metro-filter-separator');if(mfs)mfs.style.display=d.M?'':'none';var of2=document.getElementById('offset');if(of2)of2.value=d.of;var di=document.getElementById('direction');if(di)di.value=d.di;}
-function pickC(c){var d=document.getElementById('ddops');d.innerHTML='';var ops=OPS[c]||[];for(var i=0;i<ops.length;i++){var a=document.createElement('a');a.href='#';a.textContent=ops[i][1];(function(cc,code,name){a.onclick=function(e){e.preventDefault();chCO(cc,code,name);return false;};})(c,ops[i][0],ops[i][1]);d.appendChild(a);}document.querySelectorAll('.dd-grid img').forEach(function(im){im.classList.toggle('dd-sel',im.dataset.c===c);});}
-function chCO(c,o,n){fetch('/?country='+c+'&operator='+o);if(STN[selectedStation]){STN[selectedStation].op=o;STN[selectedStation].co=c;}updateNightBusHighlight();var el=document.querySelector('.dd-grid img[data-c="'+c+'"');var f='';if(el)f=el.outerHTML.replace(/dd-sel/g,'')+' ';document.getElementById('opbtn').innerHTML=f+n+' &#9660;';document.getElementById('opbtn').style.animation='';document.getElementById('sstring').style.animation='guide-pulse 2.5s ease-in-out infinite';var sl=document.getElementById('slsection');if(sl)sl.style.display=o==='sl'?'':'none';document.getElementById('opdd').classList.remove('open');}
+function pickScr(n){fetch('/?screen='+n);var d=STN[n];if(!d)return;selectedStation=String(n);updateNightBusHighlight();document.querySelectorAll('.scr-btn').forEach(function(b){b.classList.toggle('act',b.textContent==String(n));});var co=d.co,op=d.op.toLowerCase();var el=document.querySelector('.dd-grid [data-c="'+co+'"]');var f=el?(el.tagName==='IMG'?el.outerHTML.replace(/dd-sel/g,''):el.dataset.c.toUpperCase())+' ':'';var nm=d.op?d.op.toUpperCase():'OPERATOR';var ops=OPS[co]||[];for(var i=0;i<ops.length;i++){if(ops[i][0]===op){nm=ops[i][1];break;}}document.getElementById('opbtn').innerHTML=f;document.getElementById('opbtn').appendChild(document.createTextNode(nm+' ▼'));document.getElementById('sstring').placeholder=d.ms||'';var cb={METRO:d.M,BUS:d.B,TRAIN:d.T,TRAM:d.R,SHIP:d.S,r:d.r,g:d.g,b:d.b};for(var k in cb){var e=document.getElementById(k);if(e)e.checked=!!cb[k];}var sl=document.getElementById('slsection');if(sl)sl.style.display=op==='sl'?'':'none';var nb=document.getElementById('night_buses');if(nb)nb.checked=!!d.bo;var nbr=document.getElementById('night-buses-row');if(nbr)nbr.style.display=d.B?'':'none';var nbs=document.getElementById('night-buses-separator');if(nbs)nbs.style.display=d.B?'':'none';var mfr=document.getElementById('metro-filter-row');if(mfr)mfr.style.display=d.M?'':'none';var mfs=document.getElementById('metro-filter-separator');if(mfs)mfs.style.display=d.M?'':'none';var of2=document.getElementById('offset');if(of2)of2.value=d.of;var di=document.getElementById('direction');if(di)di.value=d.di;}
+function pickC(c){var d=document.getElementById('ddops');d.innerHTML='';var ops=OPS[c]||[];for(var i=0;i<ops.length;i++){var a=document.createElement('a');a.href='#';a.textContent=ops[i][1];a.style.whiteSpace="normal";(function(cc,code,name){a.onclick=function(e){e.preventDefault();chCO(cc,code,name);return false;};})(c,ops[i][0],ops[i][1]);d.appendChild(a);}document.querySelectorAll('.dd-grid [data-c]').forEach(function(im){im.classList.toggle('dd-sel',im.dataset.c===c);});}
+function chCO(c,o,n){fetch('/?country='+c+'&operator='+o);if(STN[selectedStation]){STN[selectedStation].op=o;STN[selectedStation].co=c;}updateNightBusHighlight();var el=document.querySelector('.dd-grid [data-c="'+c+'"');var f='';if(el)f=(el.tagName==='IMG'?el.outerHTML.replace(/dd-sel/g,''):el.dataset.c.toUpperCase())+' ';document.getElementById('opbtn').innerHTML=f;document.getElementById('opbtn').appendChild(document.createTextNode(n+' ▼'));document.getElementById('opbtn').style.animation='';document.getElementById('sstring').style.animation='guide-pulse 2.5s ease-in-out infinite';var sl=document.getElementById('slsection');if(sl)sl.style.display=o==='sl'?'':'none';document.getElementById('opdd').classList.remove('open');}
 function doSearch(){var s=document.getElementById('sstring').value;if(!s)return;var b=document.getElementById('searchbtn');b.disabled=true;b.innerHTML='<span class="spin"></span>';fetch('/search?sstring='+encodeURIComponent(s)).then(function(r){return r.text();}).then(function(h){var sel=document.getElementById('newstation');sel.innerHTML=h;sel.disabled=false;sel.style.borderColor='#ff6060';sel.style.animation='guide-pulse 2.5s ease-in-out infinite';document.getElementById('sstring').style.animation='';b.disabled=false;b.textContent='{T_SEARCH}';}).catch(function(){b.disabled=false;b.textContent='{T_SEARCH}';});}
-function doScan(){fetch('/checknet').then(function(r){return r.text();}).then(function(h){var sel=document.getElementById('ssid');sel.innerHTML=h;sel.disabled=false;document.getElementById('password').disabled=false;document.getElementById('connect_wifi').disabled=false;}).catch(function(){});}
 
 function setStationSelectionMode(v,el){
 var p=el.parentNode;if(p)p.querySelectorAll('button').forEach(function(b){b.classList.remove('on');});
 el.classList.add('on');
 fetch('/?station_selection_mode='+encodeURIComponent(v)).then(function(){location.reload();});
 }
-function setLongDestinations(v,el){if(el.disabled)return;var p=el.parentNode;p.querySelectorAll('button').forEach(function(b){b.disabled=true;});fetch('/?dest_scroll='+v).then(function(r){if(r.ok)p.dataset.preference=String(v);}).catch(function(){}).then(updatePortedControls);}
-function setFont(v,el){fetch('/?font_size='+v);var bs=el.parentNode.querySelectorAll('button');bs.forEach(function(b){b.classList.remove('on');});el.classList.add('on');}
+function setLongDestinations(v,el){if(el.disabled)return;var controls=document.querySelectorAll('.dest-scroll-option .seg');controls.forEach(function(p){p.querySelectorAll('button').forEach(function(b){b.disabled=true;});});fetch('/?dest_scroll='+v).then(function(r){if(r.ok)controls.forEach(function(p){p.dataset.preference=String(v);});}).catch(function(){}).then(updatePortedControls);}
+function setFont(v,el){fetch('/?font_size='+v).then(function(){location.reload();});var bs=el.parentNode.querySelectorAll('button');bs.forEach(function(b){b.classList.remove('on');});el.classList.add('on');}
 function setColor(v,el){fetch('/?color='+v);el.parentNode.querySelectorAll('.color-swatch-btn').forEach(function(b){b.classList.remove('active');});el.classList.add('active');}
 function updateScrollPositionOptions(c){
 var sel=document.getElementById('custom_scroll_position');if(!sel)return;
@@ -311,13 +271,25 @@ el.classList.add('on');
 });
 }
 var VIEW_PROFILES={VIEW_PROFILES_JSON};
+var MINUTE_DEFAULTS={MINUTE_DEFAULTS_JSON};
+function setNowStyle(v,el){
+var p=el.parentNode,bs=p.querySelectorAll('button');
+if(el.disabled||el.classList.contains('on'))return;
+bs.forEach(function(b){b.disabled=true;});
+fetch('/?now_style='+v).then(function(r){if(r.ok){bs.forEach(function(b){b.classList.toggle('on',b===el);});document.getElementById('now_text').disabled=v==='blank';}}).catch(function(){}).then(function(){bs.forEach(function(b){b.disabled=false;});});
+}
+function applyMinuteDefault(mode){
+var m=document.getElementById('mins');if(m)m.value=MINUTE_DEFAULTS[mode]||' min';
+}
 var DISPLAY_SIZE='{DISPLAY_SIZE}';
 function applyViewProfile(mode){
 var p=VIEW_PROFILES[String(mode)]||{},c=p.controls||{},d=p.defaults||{};
+applyMinuteDefault(String(mode));
 var setDisplay=function(id,on){var e=document.getElementById(id);if(e)e.style.display=on?'':'none';};
 setDisplay('custom-scroll-section',!!c.scroll_text);
 setDisplay('list-scroll-section',String(mode)==='list');
 setDisplay('list-font-section',String(mode)==='list');
+setDisplay('list-icons-section',!!c.icons);
 setDisplay('custom-scroll-position-row',!!c.scroll_position);
 setDisplay('custom-scroll-position-separator',!!c.scroll_position);
 setDisplay('dlr-scroll-delay-row',!!c.message_interval);
@@ -326,7 +298,7 @@ setDisplay('clock-list-section',!!c.clock);
 setDisplay('clock-list-extra',!!c.clock_extra);
 setDisplay('clock-list-color-separator',!!c.clock_extra);
 setDisplay('view-colour-section',!!c.line_minute_colour);
-['ubahn_countdown_style','vbz_color','dsa_layout'].forEach(function(k){setDisplay('skin-option-'+k,!!c[k]);});
+['ubahn_now_behaviour','ubahn_countdown_style','ubahn_layout','vbz_color','dsa_layout'].forEach(function(k){setDisplay('skin-option-'+k,!!c[k]&&(k!=='ubahn_layout'||DISPLAY_SIZE.split('x')[1]==='32'));});
 var wz=document.getElementById('view-size-warning'),sz=DISPLAY_SIZE,opt=p.optimized_display_sizes||[];if(wz){var ok=!opt.length||opt.indexOf(sz)>=0;wz.style.display=ok?'none':'';wz.textContent=ok?'':('Warning: '+p.name+' is not optimized for '+sz+'. Optimized for: '+opt.join(', '));}
 var md=document.getElementById('maxdest');if(md&&p.departure_count){md.value=String(p.departure_count);md.disabled=false;}
 var di=document.getElementById('dlr_scroll_delay');if(di&&d.dlr_scroll_delay!==undefined)di.value=String(d.dlr_scroll_delay);
@@ -342,6 +314,7 @@ updateScrollControls();
 document.querySelectorAll('[data-u],[data-p]').forEach(function(el){
 el.addEventListener(el.dataset.e||'click',function(ev){
 var u=el.dataset.u;
+if(u&&el.type==='checkbox'&&['show_station','show_msgs','sleep','rt_indicator','list_icons','crowd_icons','platform'].indexOf(u.split('?').pop().split('=')[0])>=0){u+='&on='+(el.checked?'1':'0');}
 if(!u){var v=ev.target.value.replace(/#/g,'%23');if(el.dataset.enc)v=encodeURIComponent(v);u='/?'+el.dataset.p+'='+v;}
 fetch(u,{method:'GET'}).then(function(r){if(el.id==='dk_api_key'){if(!r.ok){el.setCustomValidity('Invalid API key');el.reportValidity();}else{el.setCustomValidity('');}}if(el.id==='data_server'){if(!r.ok){el.setCustomValidity('Invalid data server');el.reportValidity();}else{el.setCustomValidity('');if(el.value.trim().toLowerCase()==='default')el.value='data.t-skylt.se:90';}}}).catch(function(){if(el.id==='data_server'){el.setCustomValidity('Could not update data server');el.reportValidity();}});
 if(el.id==='BUS'){var show=ev.target.checked;var nbr=document.getElementById('night-buses-row');if(nbr)nbr.style.display=show?'':'none';var nbs=document.getElementById('night-buses-separator');if(nbs)nbs.style.display=show?'':'none';}
@@ -352,9 +325,11 @@ updateScrollControls();
 updateListScrollControls();
 updateNightBusHighlight();
 applyButtonViewLock({BUTTON_MODE_VALUE});
+var developer=document.getElementById('developer-settings'),errorPoll;
+function updateLatestError(){fetch('/latest-error',{cache:'no-store'}).then(function(r){if(r.ok)return r.text();}).then(function(t){if(typeof t==='string')document.getElementById('latest-error').textContent=t;}).catch(function(){});}
+developer.addEventListener('toggle',function(){clearInterval(errorPoll);if(developer.open){updateLatestError();errorPoll=setInterval(updateLatestError,3000);}});
 </script>
-</form></div></body></html>"""
-
+</div></body></html>"""
 
 _PARTS = []
 _tpl_pos = 0
@@ -379,7 +354,6 @@ while _tpl_pos < len(PAGE_TPL):
         _tpl_pos = _i + 1
 _PARTS.append((PAGE_TPL[_tpl_last:], ""))
 
-
 def html():
     import varinit, functions
     num = varinit.screen_selector
@@ -397,28 +371,11 @@ def html():
             op = _op_label
             break
     if not op: op = T["operator"]
-    ip = str(functions.wifi.radio.ipv4_address) if connected else "OFFLINE"
     if_long = varinit.if_long
 
-    
-    _p = ["<option value='", str(s["ssid"]), "' selected>", str(s["ssid"]), "</option>"]
-    if hasattr(varinit, "netlist"):
-        for n in varinit.netlist:
-            _ns = str(n)
-            _p.append("<option value='" + _ns + "'>" + _ns + "</option>")
-    ssid_opt = "".join(_p)
-
-    
-    net_dis = "disabled" if connected and not (hasattr(varinit, "checknet") and varinit.checknet) else ""
-
-    
-    
-    
-    
     dns_html = ""
     if getattr(varinit, "dns", False):
         dns_html = ''.join([
-            '</form>',
             '<div class="section-title" style="margin-top:12px">DNS</div>',
             '<form action="/setdns" method="POST"><table>',
             '<tr><td><label>IP</label></td><td><input type="text" id="ip" class="form-control" name="ip" required></td></tr>',
@@ -431,21 +388,23 @@ def html():
             '<button type="button" class="btn btn-sm btn-danger" onclick="location.href=\'/setdns?clear=true\'">', T["clear"], '</button>',
             '</div></form>'])
 
-    
     country_flag = _flag_img(co)
+    if not country_flag.startswith("<img "): country_flag = co.upper()
 
-    
-    _p = ["<div class='dd-grid'>"]
+    _p = ["<div class='dd-grid' style='grid-template-columns:repeat(5, 29px);max-height:30vh;overflow-y:auto;padding:3px;box-sizing:content-box'>"]
     for c in country_and_operators:
-        _p.append(_flag_img(c).replace("<img ", "<img onclick=\"pickC('" + c + "')\" data-c='" + c + "' "))
-    _p.append("</div><div class='dd-ops' id='ddops'></div>")
+        flag_html = _flag_img(c)
+        label = country_name(c).replace("&", "&amp;").replace("'", "&#39;").replace('"', "&quot;").replace("<", "&lt;")
+        if flag_html.startswith("<img "):
+            _p.append(flag_html.replace("<img ", "<img title='" + label + "' alt='" + label + "' onclick=\"pickC('" + c + "')\" data-c='" + c + "' "))
+        else:
+            _p.append("<button type='button' title='" + label + "' data-c='" + c + "' onclick=\"pickC('" + c + "')\">" + c.upper() + "</button>")
+    _p.append("</div><div class='dd-ops' id='ddops' style='max-height:35vh;overflow-y:auto'></div>")
     combined_list = "".join(_p)
 
-    
     import json
     ops_json = "".join(c if ord(c) < 128 else "\\u{:04x}".format(ord(c)) for c in json.dumps(country_and_operators))
 
-    
     _stn_data = {}
     _ns = 2 if if_long == 128 else 3
     for _i in range(1, _ns + 1):
@@ -461,8 +420,6 @@ def html():
             "of": int(_st["offset"]), "di": int(_st["direction"])}
     stn_json = json.dumps(_stn_data)
 
-    
-    
     _station_selection_mode = int(s.get("station_selection_mode", 1 if int(s.get("multiple", 0)) else 0))
     if _station_selection_mode not in (0, 1):
         _station_selection_mode = 1 if int(s.get("multiple", 0)) else 0
@@ -487,7 +444,6 @@ def html():
             '</select></div>'
         ])
 
-    
     screen_btns = ""
     screen_btn_disp = ""
     if _station_selection_mode != 1:
@@ -500,18 +456,15 @@ def html():
         _p.append("<button class='" + _cls + "' type='button' title='Edit station " + _si + "' onclick=\"pickScr(" + _si + ")\">"+_si+"</button>")
     screen_btns = "".join(_p)
 
-    
     search_dis = "" if connected else "disabled"
     station_ph = T["not_connected"] if not connected else stn["mystation"]
 
-    
     result_dis = "disabled"
     result_style = ""
     if varinit.results:
         result_dis = ""
         result_style = "style='border-color:#ff6060;animation:guide-pulse 2.5s ease-in-out infinite'"
 
-    
     _maxdest_value = 5 if _combined_station_mode else s["maxdest"]
     _p = []
     for i in range(1, 21):
@@ -519,13 +472,8 @@ def html():
     maxdest_opt = "".join(_p)
     maxdest_disabled = " disabled" if _combined_station_mode else ""
 
-    
     metro_html = _traffic_chip('METRO', stn['METRO'], '/?type=metro', 'Metro')
 
-
-        
-
-    
     rc = " checked" if int(stn["red"]) else ""
     gc = " checked" if int(stn["green"]) else ""
     bc = " checked" if int(stn["blue"]) else ""
@@ -539,7 +487,7 @@ def html():
     ])
     devs_html = _chk("show_msgs", s["show_msgs"], "/?show_msgs=1", T["t_info"])
     _devs_show = "display:none;"
-    devs_html = '<div id="disruption-msg-section" style="' + _devs_show + '"><div style="border-top:1px solid var(--border);margin:0"></div>' + devs_html + '</div>' 
+    devs_html = '<div id="disruption-msg-section" style="' + _devs_show + '"><div style="border-top:1px solid var(--border);margin:0"></div>' + devs_html + '</div>'
     _metro_filter_show = '' if int(stn['METRO']) else 'display:none;'
     sl_section = ''.join(['<div id="slsection" style="', sl_disp, '">',
         '<div id="metro-filter-separator" style="border-top:1px solid var(--border);margin:12px 0;', _metro_filter_show, '"></div>',
@@ -554,31 +502,22 @@ def html():
         '<label class="line-chip" for="b"><span class="dot" style="background:#2563eb"></span>Blue</label>',
         '</div></div>', night_bus_html, '</div>',])
 
-    
-
-
-    
     bus_html = ""
     if op_code != "SJ":
         bus_html = _traffic_chip('BUS', stn['BUS'], '/?type=bus', 'Busses')
 
-    
     train_html = _traffic_chip('TRAIN', stn['TRAIN'], '/?type=train', 'Trains')
 
-    
     tram_html = ""
     if op_code != "SJ":
         tram_html = _traffic_chip('TRAM', stn['TRAM'], '/?type=tram', 'Light rail')
 
-    
     ship_html = ""
     if op_code != "SJ":
         ship_html = _traffic_chip('SHIP', stn['SHIP'], '/?type=ship', 'Ferries')
 
-    
     offset_value = max(0, min(30, int(stn.get('offset', 0))))
 
-    
     dirs = [D["north_south"], D["north"], D["south"]]
     _p = ['<label class="control-label" for="direction">', T["direction"], '</label><select id="direction" name="direction" class="form-control" data-p="direction" data-e="change">']
     for i in range(3):
@@ -586,7 +525,6 @@ def html():
     _p.append("</select>")
     dir_html = "".join(_p)
 
-    
     scroll_html = ""
     if if_long == 128:
         _scroll_profile = {}
@@ -606,7 +544,6 @@ def html():
             '</select></div></div>'
         ])
 
-    
     skin_html = '<div class="col"><label>View</label></div>' if if_long <= 64 else ""
     if if_long > 64:
         _view_options = ()
@@ -643,7 +580,6 @@ def html():
                 '</select></div>'
             ])
 
-    
     _view_mode_now = str(s.get('skin', 'list'))
     _view_profiles = {}
     try:
@@ -656,13 +592,15 @@ def html():
     _active_defaults = _active_profile.get('defaults', {}) or {}
     _ported_option_html = []
     for key, label, default, choices in (
-        ('ubahn_countdown_style', 'Countdown style', 0, ((0, "5'"), (1, 'in 5 min'))),
+        ('ubahn_layout', 'Layout', 2, ((2, 'Classic (2 lines)'), (3, 'Updated (3 lines)'))),
+        ('ubahn_now_behaviour', 'Now-behaviour', 0, ((0, 'Standard'), (1, 'Blink destination'))),
+        ('ubahn_countdown_style', 'Minute marker', 0, ((0, 'Standard'), (1, 'in XX min'))),
         ('vbz_color', 'Line colors', 1, ((0, 'Classic'), (1, 'Color'))),
         ('dsa_layout', 'Layout', 1, ((1, 'Standard'), (2, 'Compact'))),
     ):
         if not any((profile.get('controls', {}) or {}).get(key) for profile in _view_profiles.values()):
             continue
-        visible = '' if _active_controls.get(key) else 'display:none;'
+        visible = '' if _active_controls.get(key) and (key != 'ubahn_layout' or int(varinit.display.height) == 32) else 'display:none;'
         preference = int(s.get(key, default))
         locked = key == 'vbz_color' and co != 'ch' and op_code != 'SL'
         effective = 0 if locked else preference
@@ -675,9 +613,6 @@ def html():
             '</span></div></div>'
         ]))
 
-
-    
-    
     _cs_show = "" if bool(_active_controls.get('scroll_text', False)) else "display:none;"
     _cs_pos_show = "" if bool(_active_controls.get('scroll_position', False)) else "display:none;"
     _cs_position_options = _active_controls.get('scroll_position_options') or (
@@ -708,7 +643,6 @@ def html():
         '<div style="border-top:1px solid var(--border);margin:10px 0"></div>',
         '<details><summary>&#9998; Scroll Text</summary>',
 
-        
         '<div id="dlr-scroll-mode-row" style="', ("" if bool(_active_controls.get('scroll_text', False)) else "display:none;"), 'margin-bottom:10px">',
         '<span class="seg" id="dlr-scroll-mode" style="width:100%">',
         '<button type="button" onclick="setDlrScrollMode(\'none\',this)" class="', ("on" if _scroll_content == "none" else ""), '">None</button>',
@@ -716,7 +650,6 @@ def html():
         '<button type="button" onclick="setDlrScrollMode(\'custom\',this)" class="', ("on" if _scroll_content == "custom" else ""), '">Custom</button>',
         '</span></div>',
 
-        
         '<div id="custom-scroll-text-row" style="opacity:', (_scroll_custom_opacity if bool(_active_controls.get('scroll_text', False)) else "1"), '">',
         '<label for="custom_scroll_text"><b>Text</b></label>',
         '<input type="text" id="custom_scroll_text" class="form-control" style="margin-top:5px" value="', _cs_text, '" ',
@@ -729,7 +662,6 @@ def html():
         '<div style="display:flex;align-items:center;gap:7px"><input type="number" id="dlr_scroll_delay" class="form-control" min="1" max="300" step="1" value="', str(s.get("dlr_scroll_delay", 15)), '" data-p="dlr_scroll_delay" data-e="change" style="width:82px"',
         _scroll_delay_disabled, '><span style="color:var(--muted)">sec</span></div></div>',
 
-        
         '<div id="custom-scroll-position-separator" style="border-top:1px solid var(--border);margin:0;', _cs_pos_show, '"></div>',
         '<div id="custom-scroll-position-row" class="toggle-row" style="border-bottom:none;', _cs_pos_show, ';opacity:', (_scroll_position_opacity if bool(_active_controls.get('scroll_position', False)) else "1"), '"><label for="custom_scroll_position" class="toggle-label">Position</label>',
         '<select id="custom_scroll_position" name="custom_scroll_position" class="form-control" ',
@@ -745,8 +677,6 @@ def html():
         '</details></div>'
     ])
 
-    
-    
     _list_scroll_content = "custom" if int(s.get("list_custom_scroll_show", 0)) else ("disruptions" if int(s.get("list_disruption_ticker", 0)) else "none")
     _list_text = str(s.get("list_custom_scroll_text", "")).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
     custom_scroll_html += ''.join([
@@ -774,7 +704,6 @@ def html():
         '</select></div>'
     ])
 
-    
     sleep_html = _chk("sleep", s["sleep"], "/?sleep=1", T["turn_off"])
 
     _button_mode = int(s.get("button_mode", 0))
@@ -784,8 +713,6 @@ def html():
 
     _short_locked = _station_selection_mode == 2
 
-    
-    
     if _station_selection_mode == 2:
         _long_button_mode = 0
 
@@ -809,10 +736,8 @@ def html():
         '</div>',
     ])
 
-    
     show_stn_html = _chk("show_my_station", s["show_my_station"], "/?show_station=1", T["show_station"]).replace('<div class="toggle-row">', '<div class="toggle-row advanced-toggle-row">', 1)
 
-    
     _color_cur = s.get("color", 1)
     def _swatch(value, color, title):
         active = " active" if int(_color_cur) == value else ""
@@ -822,7 +747,6 @@ def html():
     if if_long == 128:
         tone_html += _swatch(2, "#ffffff", "White")
 
-    
     _fs = "mini" if _combined_station_mode or s["mini"] else ("large" if s.get("large_list", 0) else "small")
     _font_dis = ' disabled' if _combined_station_mode else ''
     font_size_html = (
@@ -863,8 +787,7 @@ def html():
         + _opt("blue", s.get("clock_row_color", "white"), "Blue")
         + '</select></td></tr></table>'
     )
-    
-    
+
     _clock_show = "" if bool(_active_controls.get('clock', False)) else "display:none;"
     clock_inline_html = ''.join([
         '<div id="clock-list-section" style="', _clock_show, '">',
@@ -874,17 +797,22 @@ def html():
         '</details></div>'
     ])
 
-    
-    _scroll_locked = _view_mode_now in ('ubahn', 'vbz')
     _scroll_preference = int(bool(int(s.get("dest_scroll", 0))))
-    _scroll_effective = 0 if _scroll_locked else _scroll_preference
-    dest_scroll_inline = ''.join([
-        '<span class="seg" id="DEST_SCROLL" data-preference="', str(_scroll_preference), '" style="width:100%;opacity:', ('.35' if _scroll_locked else '1'), '">',
-        ''.join('<button type="button" data-v="' + str(v) + '" onclick="setLongDestinations(' + str(v) + ',this)" class="' + ('on' if v == _scroll_effective else '') + '"' + (' disabled' if _scroll_locked else '') + '>' + label + '</button>' for v,label in ((1,'Scroll'),(0,'Abbreviate'))),
-        '</span>'
-    ])
+    def _dest_scroll_option(in_card):
+        if not any((p.get("controls", {}) or {}).get("long_destinations") and bool((p.get("controls", {}) or {}).get("line_minute_colour")) == in_card for p in _view_profiles.values()):
+            return ""
+        visible = bool(_active_controls.get("long_destinations")) and bool(_active_controls.get("line_minute_colour")) == in_card
+        return ''.join([
+            '<div class="dest-scroll-option" data-placement="', ('card' if in_card else 'inline'), '" style="', ('' if visible else 'display:none;'), '">',
+            '<div style="border-top:1px solid var(--border);margin:10px 0"></div>',
+            '<label class="control-label" style="margin-bottom:6px">Long destinations</label>',
+            '<span class="seg" data-preference="', str(_scroll_preference), '" style="width:100%">',
+            ''.join('<button type="button" data-v="' + str(v) + '" onclick="setLongDestinations(' + str(v) + ',this)" class="' + ('on' if v == _scroll_preference else '') + '">' + label + '</button>' for v,label in ((1,'Scroll'),(0,'Abbreviate'))),
+            '</span></div>'
+        ])
+    _ported_option_html.append(_dest_scroll_option(False))
     rt_indicator_html = _chk("RT_INDICATOR", s.get("rt_indicator", 0), "/?rt_indicator=switch", "Real-time indicator").replace('<div class="toggle-row">', '<div class="toggle-row advanced-toggle-row">', 1)
-    
+
     _listcolor_value = s["listcolor"]
     _listcolor_time_value = s.get("listcolor_time", 0)
     listcolor_html = _chk("LISTCOLOR", _listcolor_value, "/?listcolor=switch", T["list_colors_line"])
@@ -918,72 +846,71 @@ def html():
         '</span></div>'
     ])
 
-    
     _view_colour_show = "" if bool(_active_controls.get('line_minute_colour', False)) else "display:none;"
     view_color_toggles = ''.join([
         '<div id="view-colour-section" style="', _view_colour_show, '">',
         '<div style="border-top:1px solid var(--border);margin:10px 0"></div>',
         '<details><summary>🎨 Display settings</summary>',
-        line_display_html, listcolor_html, listcolor_time_html, night_bus_highlight_html, list_font_section,
+        line_display_html, listcolor_html, listcolor_time_html, night_bus_highlight_html, list_font_section, _dest_scroll_option(True),
         '</details></div>'
     ])
 
-    
-    
+    _icons_available = functions.list_icon_availability()
+    _icon_parts = ['<div id="list-icons-section" style="', ('' if _active_controls.get('icons') or _combined_station_mode else 'display:none;'), '"><div style="border-top:1px solid var(--border);margin:10px 0"></div><details><summary>ℹ️ Icons</summary>']
+    for _key, _color, _label, _help in (
+        ('list_icons','list_icon_color','Transport icons','Vehicle type beside the line number.'),
+        ('crowd_icons','crowd_color','Crowding icons','Shown when occupancy data is provided; not available in side-by-side layouts.'),
+        ('platform','platform_color','Platform indicators','Small font, single-column List only. Requires platform data.')):
+        _enabled = _icons_available[_key]
+        _switch = _chk(_key, s.get(_key,0) if _enabled else 0, '/?'+_key+'=switch', _label)
+        if not _enabled: _switch = _switch.replace('type="checkbox"','type="checkbox" disabled')
+        _icon_parts.extend(['<div style="', '' if _enabled else 'opacity:.4;', '">', _switch, '<small>', _help, '</small>',
+            '<div class="toggle-row"><label class="toggle-label" for="',_color,'">Colour</label><select class="form-control" style="width:100px;max-width:100px;flex:0 0 100px" id="',_color,'" data-p="',_color,'" data-e="change"', '' if _enabled else ' disabled', '>',
+            ''.join(_opt(v,s.get(_color,'orange'),v.capitalize()) for v in functions.LIST_ICON_COLORS), '</select></div></div>'])
+    if not any(_icons_available.values()): _icon_parts.append('<small>Icons unavailable in this layout.</small>')
+    _icon_parts.append('</details></div>')
+    list_icons_card = ''.join(_icon_parts)
     dk_key_html = str(s.get('dk_api_key','')).replace('&','&amp;').replace('"','&quot;').replace('<','&lt;').replace('>','&gt;')
-    try:
-        diag_text = functions.departure_diagnostics_text().replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')
-    except Exception:
-        diag_text = 'Diagnostics unavailable'
-    connection_advanced = ''.join([
-        '<details style="margin-top:12px"><summary>&#9881; ', T["advanced"], '</summary>',
-        '<div style="margin-top:8px">',
+    developer_options = ''.join([
         '<div class="toggle-row"><label for="data_server" class="toggle-label">Data server<br><small>Host or host:port. Enter default to restore the original server.</small></label>',
         '<input type="text" id="data_server" class="form-control" style="width:160px" value="', '%s:%d' % functions.data_server(), '" data-p="data_server" data-e="blur" data-enc="1"></div>',
         '<div class="toggle-row"><label for="dk_api_key" class="toggle-label">Danish Rejseplanen API key<br><small>Optional; applies to Danish real-time stations.</small></label>',
-        '<input type="password" id="dk_api_key" class="form-control" style="width:160px" value="', dk_key_html, '" data-p="dk_api_key" data-e="blur" data-enc="1"></div>',
-        _chk('keep_departures_on_timeout', s.get('keep_departures_on_timeout',0), '/?keep_departures_on_timeout=1', 'Keep last departures on connection error'),
-        _chk('stagger_fetch', s.get('stagger_fetch',0), '/?stagger_fetch=1', 'Stagger combined List station fetching'),
+        '<input type="password" id="dk_api_key" class="form-control" style="width:160px" value="', dk_key_html, '" data-p="dk_api_key" data-e="blur" data-enc="1" autocomplete="off"></div>'
+    ])
+    connection_options = (
+        _chk('keep_departures_on_timeout', s.get('keep_departures_on_timeout',0), '/?keep_departures_on_timeout=1', 'Keep last departures on connection error')
+        + _chk('stagger_fetch', s.get('stagger_fetch',0), '/?stagger_fetch=1', 'Stagger combined List station fetching')
+    )
+    screen_actions = ''.join([
         '<div class="toggle-row"><span class="toggle-label">', T["timer_title"].split(' - ')[0], '</span>',
         "<button type='button' class='btn btn-sm' onclick=\"location.href='/?timer=true'\">Open</button></div>",
-        '<div class="toggle-row"><span class="toggle-label">', T["rotation"], '</span>',
-        '<button type="button" class="btn btn-sm" data-u="/?rotate=true">', T["rotation"], '</button></div>',
-        '<div class="toggle-row" style="border-bottom:none"><label for="wifi_power" class="toggle-label">', T["power"], '</label>',
-        '<input type="number" id="wifi_power" class="form-control" min="7" max="20" step="1" value="', str(s.get("power", 20)), '" data-p="power" data-e="change" style="width:84px"></div>',
-        '<details class="advanced-group"><summary>Departure diagnostics</summary>',
-        '<p style="font-size:.8rem">Snapshot at page load. Reload this page for fresh readings. Copy the text below when departures stall.</p>',
-        '<textarea id="departure_diag" readonly rows="12" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:.75rem" class="form-control">', diag_text, '</textarea>',
-        '<button type="button" class="btn btn-sm" onclick="var e=document.getElementById(\'departure_diag\');e.focus();e.select();document.execCommand(\'copy\');">Copy diagnostics</button></details>',
-        '</div></details>'
+        '<div class="toggle-row"><span class="toggle-label">Rotate display</span>',
+        '<button type="button" class="btn btn-sm" data-u="/?rotate=true">', T["rotation"], '</button></div>'
     ])
 
     _dest_abbrev_val = ", ".join([str(x[0]) + "=" + str(x[1]) for x in s.get("dest_abbrev", []) if isinstance(x, (list, tuple)) and len(x) >= 2])
-    _now_text_val = str(s.get("now_text", "Nu"))
-    
-    led_off_cls = "" if functions.get_screen_state() else " led-off"
-    sig_bars = _sig_bars(_rssi(functions))
+    def _format_attr(value):
+        return str(value).replace('&', '&amp;').replace('"', '&quot;').replace('<', '&lt;').replace('>', '&gt;')
+    _now_text_val = _format_attr(s.get("now_text", "Nu"))
+    _now_style = s.get('now_style', 'text')
+    _minute_defaults = {key: functions.default_minute_suffix(key) for key in _view_profiles}
+    _minute_defaults[_view_mode_now] = functions.default_minute_suffix(_view_mode_now)
+    _now_style_seg = '<span class="seg" style="width:100%">' + ''.join(
+        '<button type="button" data-v="' + v + '" onclick="setNowStyle(\'' + v + '\',this)" class="' + ('on' if v == _now_style else '') + '">' + label + '</button>'
+        for v, label in (('text', 'Custom text'), ('blank', 'Blank'))
+    ) + '</span>'
 
-    
     _v = {
-        "CSS": css, "TITLE": T["title"],
-        "HEADER": T["title"],
-        "LED_OFF_CLS": led_off_cls,
-        "SIG_BARS": sig_bars,
-        "IP_DISPLAY": ip,
-        "T_CONNECTIONS": "Connections & Screen",
-        "T_WIFI_LABEL": T["network"],
-        "SSID_OPTIONS": ssid_opt,
-        "NET_DIS": net_dis,
-        "T_PASSWORD": T["password"],
-        "T_CONNECT": T["connect"],
-        "CONNECTION_ADVANCED": connection_advanced,
+        "CSS": page_css(), "TITLE": tab_title(),
+        "HTML_CLASS": _html_cls(), "NAVBAR": navbar("RevampedDepartures", app=True),
+        "SCREEN_ACTIONS": screen_actions, "CONNECTION_OPTIONS": connection_options,
+        "DEVELOPER_OPTIONS": developer_options, "LATEST_ERROR": _format_attr(functions.latest_error()),
         "DNS_SECTION": dns_html,
-        "T_NETWORK_LABEL": T["search"],
         "STATION_SELECTION_MODE": station_selection_html,
         "COUNTRY_FLAG": country_flag,
-        "OPERATOR": op, "COMBINED_LIST": combined_list,
+        "OPERATOR": _format_attr(op), "COMBINED_LIST": combined_list,
         "SCREEN_BUTTONS": screen_btns, "SCREEN_BTN_DISP": screen_btn_disp,
-        "STATION_PH": station_ph, "SEARCH_DIS": search_dis,
+        "STATION_PH": _format_attr(station_ph), "SEARCH_DIS": search_dis,
         "T_SEARCH": T["_search"],
         "OPBTN_PULSE": 'style="animation:guide-pulse 2.5s ease-in-out infinite"' if (not co or not stn["operator"]) else "",
         "SSTRING_PULSE": 'style="animation:guide-pulse 2.5s ease-in-out infinite"' if (co and stn["operator"] and connected and not stn["mystation"]) else "",
@@ -1000,7 +927,7 @@ def html():
         "DIRECTION_SECTION": dir_html,
         "SCROLL_SECTION": scroll_html,
         "T_TRAFFIC_TYPES": T["traffic_types"],
-        "SKIN_CHK": skin_html, "VIEW_COLOR_TOGGLES": view_color_toggles, "CUSTOM_SCROLL_HTML": custom_scroll_html, "CLOCKTIME_CHK": clock_html,
+        "SKIN_CHK": skin_html, "VIEW_COLOR_TOGGLES": view_color_toggles, "LIST_ICONS_CARD": list_icons_card, "CUSTOM_SCROLL_HTML": custom_scroll_html, "CLOCKTIME_CHK": clock_html,
         "CLOCK_INLINE_HTML": clock_inline_html,
         "DEVIATIONS_SECTION": devs_html,
         "SLEEP_CHK": sleep_html, "BUTTON_MODE_CHK": button_mode_html, "BUTTON_MODE_VALUE": str(_button_mode), "SHOW_STATION_CHK": show_stn_html,
@@ -1009,7 +936,7 @@ def html():
         "T_CLOCK": T["clock"],
         "T_TONE": T["tone"], "TONE_SWATCHES": tone_html,
         "XS_LINE_ID_CHK": xs_line_id_chk,
-        "DEST_SCROLL_INLINE": dest_scroll_inline, "RT_INDICATOR_CHK": rt_indicator_html,
+        "ACTIVE_SKIN": json.dumps(_view_mode_now), "RT_INDICATOR_CHK": rt_indicator_html,
         "LISTCOLOR_CHK": listcolor_html,
         "LISTCOLOR_TIME_CHK": listcolor_time_html,
         "T_LINE_LENGTH": T["line_length"],
@@ -1018,25 +945,27 @@ def html():
         "T_SHOW_LINES": T["show_lines"],
         "SHOW_LINES_VAL": ",".join(s["show_lines"]) if isinstance(s["show_lines"], list) else str(s["show_lines"]),
         "STRIP_DEST_VAL": ",".join(s.get("strip_dest", [])) if isinstance(s.get("strip_dest"), list) else str(s.get("strip_dest", "")),
-        "DEST_ABBREV_VAL": _dest_abbrev_val,
+        "DEST_ABBREV_VAL": _format_attr(_dest_abbrev_val),
         "T_NO_MORE_DEP": T["no_more_departures_label"],
-        "NO_MORE_DEP_VAL": str(s["no_more_departures"]),
+        "NO_MORE_DEP_VAL": _format_attr(s["no_more_departures"]),
         "T_MINS": T["mins_label"],
-        "MINS_VAL": str(s["mins"]),
+        "MINS_VAL": _format_attr(s["mins"]),
+        "NOW_STYLE_SEG": _now_style_seg,
+        "NOW_DISABLED": ' disabled' if _now_style == 'blank' else '',
+        "MINUTE_DEFAULTS_JSON": json.dumps(_minute_defaults, separators=(',', ':')),
         "NOW_TEXT_VAL": _now_text_val,
-        "OPS_JSON": ops_json, "STN_JSON": stn_json,
+        "OPS_JSON": _format_attr(ops_json), "STN_JSON": _format_attr(stn_json),
         "SELECTED_STATION": str(num), "NIGHT_BUS_PREFERENCE": str(int(s.get("night_bus_highlight", 0))),
         "PORTED_SKIN_OPTIONS": "".join(_ported_option_html),
         "VIEW_PROFILES_JSON": json.dumps(_view_profiles, separators=(',', ':')),
         "DISPLAY_SIZE": str(int(varinit.display.width)) + "x" + str(int(varinit.display.height)),
-        
+
     }
     _out = []
     for _frag, _key in _PARTS:
         _out.append(_frag)
         if _key: _out.append(_v.get(_key, ""))
     return "".join(_out)
-
 
 def timer(_language, timer):
     for i in timer:
@@ -1048,10 +977,10 @@ def timer(_language, timer):
     for day in days:
         label = T[day.lower()]
         did = day.lower()
-        rows += ('<div class="form-row" style="align-items:center;margin-bottom:8px">'
-                 '<div class="col" style="flex:0 0 90px;text-transform:capitalize;font-size:.85rem">' + label + '</div>'
-                 '<div class="col"><input type="time" id="' + did + 'S" class="form-control" value="' + timer[day][0] + '"></div>'
-                 '<div class="col"><input type="time" id="' + did + 'E" class="form-control" value="' + timer[day][1] + '"></div>'
+        rows += ('<div class="tm-row">'
+                 '<div class="tm-day">' + label + '</div>'
+                 '<input type="time" id="' + did + 'S" class="form-control" value="' + timer[day][0] + '">'
+                 '<input type="time" id="' + did + 'E" class="form-control" value="' + timer[day][1] + '">'
                  '</div>'
                  '<script>(function(){var s=document.getElementById("' + did + 'S"),e=document.getElementById("' + did + 'E");'
                  'function send(){if(s.value&&e.value)fetch("/?set_timer=' + day + '&start="+encodeURIComponent(s.value+"to="+e.value),{method:"GET"})}'
@@ -1059,7 +988,6 @@ def timer(_language, timer):
     body = ('<div class="card"><div class="section-title">' + T["timer_title"] + '</div>' + rows
             + '<button type="button" class="btn btn-full btn-ghost" onclick="location.href=\'/\'">' + T["return"] + '</button>'
             + '<button type="button" class="btn btn-full btn-danger" onclick="location.href=\'/?cleartimer=true\'">' + T["clear"] + '</button></div>')
-    return ('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1" charset="UTF-8">'
-            '<title>' + T["timer_title"] + '</title><style>' + css + '</style></head>'
-            '<body><nav class="navbar"><a class="nav-x" href="/" title="Back" style="margin-left:0">&#8592;</a>'
-            '<span class="nav-title">' + T["timer_title"] + '</span></nav><div class="page">' + body + '</div></body></html>')
+    return ('<!DOCTYPE html><html' + _html_cls() + '><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>' + tab_title() + '</title><style>' + page_css() + '</style></head>'
+            '<body>' + navbar(T["timer_title"], page=True) + '<div class="page">' + body + '</div></body></html>')

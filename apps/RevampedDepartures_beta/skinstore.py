@@ -39,8 +39,8 @@ def _display_path(path):
             return str(path)
 
 def _read_json(path):
-    with open(path, "r") as f:
-        return json.loads(f.read())
+    with open(path, "rb") as f:
+        return json.loads(f.read().decode("utf-8"))
 
 def _exists(path):
     try:
@@ -199,46 +199,6 @@ def _skin_state(skin_id):
             return skin
     return None
 
-def _validate_downloaded_skin(path, remote):
-    meta_path = _join(path, "manifest.json")
-    meta = _read_json(meta_path)
-    if not isinstance(meta, dict):
-        raise ValueError("Downloaded manifest.json is not an object")
-
-    skin_id = str(remote.get("id", ""))
-    version = str(remote.get("version", ""))
-    if str(meta.get("id", "")) != skin_id:
-        raise ValueError("Downloaded skin id does not match catalog")
-    if str(meta.get("version", "")).strip() != version:
-        raise ValueError("Downloaded skin version does not match catalog")
-
-    required = str(meta.get("requires_departurebox", "")).strip()
-    app_version = STATE.get("departurebox_version")
-    if required and app_version and compare_versions(app_version, required) < 0:
-        raise ValueError(
-            "Requires Departures app " + required + " or newer"
-        )
-
-    files = remote.get("files", [])
-    if not isinstance(files, list) or not files:
-        raise ValueError("Catalog entry has no files list")
-    for filename in files:
-        if not _exists(_join(path, str(filename))):
-            raise ValueError("Missing downloaded file: " + str(filename))
-    return meta
-
-def _restore_stale_backup(target, backup):
-    # Recover a previous interrupted promotion before starting another action.
-    if _is_dir(backup) and not _is_dir(target):
-        os.rename(backup, target)
-        return
-
-    # If the real skin is present, the old backup is stale. Remove it when
-    # possible, but do not let a locked Windows/simulator path block a new
-    # transaction; install_skin() will choose a free suffixed backup instead.
-    if _exists(backup) and _is_dir(target):
-        _remove_tree(backup)
-
 def _free_transaction_path(base):
     """Return base if unused, otherwise base_1, base_2, ..."""
     if not _exists(base):
@@ -325,41 +285,17 @@ def _validate_staged_skin(target, remote, files):
             raise ValueError('Invalid manifest ' + field)
     if int(meta.get('departure_count', 4)) < 1:
         raise ValueError('Invalid departure count')
+    declared = meta.get('files', [])
+    if not isinstance(declared, list) or any(not isinstance(name, str) or name not in files for name in declared):
+        raise ValueError('Catalog is missing files declared by the skin manifest')
     for filename in files:
         if filename.endswith('.json'):
             _read_json(_join(target, _staged_name(filename)))
         if not _exists(_join(target, _staged_name(filename))):
             raise ValueError("Missing downloaded file: " + str(filename))
+    with open(_join(target, _staged_name('renderer.py')), 'rb') as f:
+        compile(f.read().decode('utf-8'), 'renderer.py', 'exec')
     return meta
-
-def _rollback_file_transaction(target, files, had_existing):
-    # Remove promoted/new live files first, then restore any backups.
-    for filename in files:
-        live = _join(target, str(filename))
-        backup = _join(target, _backup_name(filename))
-        staged = _join(target, _staged_name(filename))
-
-        if _exists(staged):
-            try:
-                os.remove(staged)
-            except Exception:
-                pass
-
-        if _exists(backup):
-            if _exists(live):
-                try:
-                    os.remove(live)
-                except Exception:
-                    pass
-            try:
-                os.rename(backup, live)
-            except Exception:
-                pass
-        elif not had_existing and _exists(live):
-            try:
-                os.remove(live)
-            except Exception:
-                pass
 
 def install_skin(skin_id, action):
     """Install/update/reinstall one skin using per-file transactional replacement."""
@@ -437,7 +373,7 @@ def install_skin(skin_id, action):
         # Remove leftovers from an interrupted previous file transaction.
         for name in os.listdir(target):
             if name.startswith('.bak_'):
-                raise RuntimeError('Previous transaction backup exists: ' + name + '; inspect installer diagnostics before retrying')
+                raise RuntimeError('Previous transaction backup exists: ' + name + '; resolve the backup before retrying')
         for filename in files:
             staged = _join(target, _staged_name(filename))
             if _exists(staged):
@@ -458,8 +394,8 @@ def install_skin(skin_id, action):
             content = _fetch_https_text(url)
             staged = _join(target, _staged_name(filename))
             staged_files.append(filename)
-            with open(staged, "w") as f:
-                f.write(content)
+            with open(staged, "wb") as f:
+                f.write(content.encode("utf-8"))
 
         _validate_staged_skin(target, remote, files)
         downloaded_fingerprints = _staged_fingerprints(target, files)
@@ -529,10 +465,8 @@ def install_skin(skin_id, action):
             if _exists(backup):
                 try:
                     os.remove(backup)
-                except Exception:
-                    # A stale backup after a successful verified install is
-                    # harmless; do not invalidate the installed skin.
-                    pass
+                except Exception as exc:
+                    STATE["cleanup_warning"] = "Installed, but could not remove backup: " + backup + ": " + str(exc)
 
         verb = {
             "install": "Installed",
@@ -788,8 +722,8 @@ def _load_repository_settings():
     STATE['repository'] = str(data.get('repository', DEFAULT_REPOSITORY)).strip() or DEFAULT_REPOSITORY
 
 def _save_repository_settings():
-    with open(REPOSITORY_SETTINGS, 'w') as handle:
-        handle.write(json.dumps({'repository': STATE.get('repository', DEFAULT_REPOSITORY)}))
+    with open(REPOSITORY_SETTINGS, 'wb') as handle:
+        handle.write(json.dumps({'repository': STATE.get('repository', DEFAULT_REPOSITORY)}).encode('utf-8'))
 
 _session = None
 
@@ -820,7 +754,7 @@ def _fetch_https_text(url):
     try:
         if int(response.status_code) != 200:
             raise RuntimeError('HTTP ' + str(response.status_code) + ': ' + str(url))
-        return response.text
+        return response.content.decode("utf-8")
     finally:
         response.close()
 
@@ -832,23 +766,7 @@ def reconcile_installed_skins(changed_id):
     if skinloader.renderer_manifest(selected) is None:
         skinloader.activate('list', splash=False, apply_defaults=True)
     elif selected == changed_id:
-        skinloader.activate(selected, splash=False)
+        result = skinloader.activate(selected, splash=False)
+        if result is False or functions.get_skin() != selected:
+            raise RuntimeError(functions.latest_error())
 
-
-def installer_diagnostics():
-    root = find_departurebox_root()
-    rows = [('App root', _display_path(root)), ('App version', _revamped_marker(root)[0] or 'Missing'), ('Last action', STATE.get('action_message') or STATE.get('action_error') or 'None'), ('Cleanup', STATE.get('cleanup_warning') or 'No reported issues')]
-    try:
-        base = _join(root, 'skins')
-        for sid in sorted(os.listdir(base)):
-            path = _join(base, sid)
-            if not _is_dir(path):
-                continue
-            leftovers = [name for name in os.listdir(path) if name.startswith(('.bak_', '.new_'))]
-            if sid.startswith('.removed_') or leftovers:
-                rows.append(('Transaction residue: ' + sid, ', '.join(leftovers) or 'Pending deletion'))
-            elif installed_skin(root, sid):
-                rows.append((sid, 'Manifest readable; ' + ('renderer present' if _exists(_join(path, 'renderer.py')) else 'renderer missing')))
-    except Exception as exc:
-        rows.append(('Scan error', str(exc)))
-    return rows

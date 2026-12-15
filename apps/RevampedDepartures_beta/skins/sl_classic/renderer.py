@@ -180,3 +180,14 @@ def refresh_settings():
 
 def message_active():
     return bool(varinit.active_message)
+
+
+def fetch_idle():
+    # Animation-only: never call _tick(), which may request a rebuild.
+    if not _state['built']:
+        return
+    if functions.varinit.tg2.x < -_state['scroll_width']:
+        functions.varinit.tg2.x = functions.varinit.if_long
+        _reset_scroll_pacing()
+    _scroll_step(functions.classic_refresh_times)
+    _state['scroll_position'] = functions.varinit.tg2.x

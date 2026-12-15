@@ -16,14 +16,13 @@ _last_render = 0
 _recovering = False
 _display_group = None
 _display_children = ()
-_LIST_MANIFEST = {'id': 'list', 'name': 'List', 'manifest_version': 1, 'requires_departurebox': '0.3.0', 'optimized_display_sizes': ['64x32', '128x32', '128x64', '192x32', '256x32'], 'departure_count': 4, 'departure_count_by_size': {'128x64': 8}, 'supports_tick': True, 'supported_display_sizes': [], 'defaults': {'maxdest': 4, 'listcolor': 1, 'listcolor_time': 1, 'night_bus_highlight': 0, 'list_line_display': 1, 'clocktime': 0}, 'combined_defaults': {'maxdest': 5}, 'capabilities': {'custom_scroll': False, 'custom_scroll_position': False, 'scroll_speed': False, 'clock': True, 'line_minute_colour': True, 'clock_extra': True, 'message_interval': False}, 'web_controls': {'scroll_text': False, 'scroll_selector': False, 'custom_text_requires_custom_mode': False, 'message_interval': False, 'message_interval_custom': False, 'scroll_position': False, 'scroll_speed': False, 'clock': True, 'clock_extra': True, 'line_minute_colour': True, 'line_display_default': 1}, 'show_in_view_menu': True, 'label': 'List', 'version': 'builtin', 'files': ['renderer.py']}
+_LIST_MANIFEST = {'id': 'list', 'name': 'List', 'manifest_version': 1, 'requires_departurebox': '0.3.0', 'optimized_display_sizes': ['64x32', '128x32', '128x64', '192x32', '256x32'], 'departure_count': 4, 'departure_count_by_size': {'128x64': 8}, 'supports_tick': True, 'supported_display_sizes': [], 'defaults': {'mins': ' min', 'maxdest': 4, 'listcolor': 1, 'listcolor_time': 1, 'night_bus_highlight': 0, 'list_line_display': 1, 'clocktime': 0}, 'combined_defaults': {'maxdest': 5}, 'capabilities': {'line_metadata': True, 'departure_details': True, 'custom_scroll': False, 'custom_scroll_position': False, 'scroll_speed': False, 'clock': True, 'line_minute_colour': True, 'clock_extra': True, 'message_interval': False}, 'web_controls': {'icons': True, 'long_destinations': True, 'scroll_text': False, 'scroll_selector': False, 'custom_text_requires_custom_mode': False, 'message_interval': False, 'message_interval_custom': False, 'scroll_position': False, 'scroll_speed': False, 'clock': True, 'clock_extra': True, 'line_minute_colour': True, 'line_display_default': 1}, 'show_in_view_menu': True, 'label': 'List', 'version': 'builtin', 'files': ['renderer.py']}
 
 def parse_version(value):
     parts = str(value).lstrip('v').split('.')
-    if not parts or any(not p.isdigit() for p in parts):
+    if not 1 <= len(parts) <= 4 or any(not p.isdigit() for p in parts):
         raise ValueError('Invalid version: ' + str(value))
     return tuple([int(p) for p in parts] + [0] * max(0, 4 - len(parts)))
-
 
 def find_version_marker(directory):
     found = []
@@ -42,14 +41,11 @@ def find_version_marker(directory):
     name = sorted(found)[-1][1]
     return name[1:], name
 
-
 def canonical_id(value):
     return 'list' if str(value) == 'sl_list' else str(value)
 
-
 def _valid_id(value):
     return bool(value) and all(c in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-' for c in value)
-
 
 def resync_skins(reload_modules=True):
     _MANIFESTS.clear()
@@ -64,8 +60,8 @@ def resync_skins(reload_modules=True):
         if skin_id == 'list' or not _valid_id(skin_id):
             continue
         try:
-            with open(_ROOT + '/skins/' + skin_id + '/manifest.json') as handle:
-                manifest = json.load(handle)
+            with open(_ROOT + '/skins/' + skin_id + '/manifest.json', 'rb') as handle:
+                manifest = json.loads(handle.read().decode('utf-8'))
             if not isinstance(manifest, dict) or manifest.get('id', skin_id) != skin_id:
                 raise ValueError('Manifest id must match folder')
             if int(manifest.get('manifest_version', 1)) != 1:
@@ -87,11 +83,9 @@ def resync_skins(reload_modules=True):
             _REJECTED[skin_id] = str(exc)
     return tuple(_MANIFESTS)
 
-
 def renderer_manifest(skin_id):
     manifest = _MANIFESTS.get(canonical_id(skin_id))
     return dict(manifest) if manifest is not None else None
-
 
 def migrate_settings(settings):
     """One-time conversion; legacy numbers never enter runtime or UI."""
@@ -106,12 +100,10 @@ def migrate_settings(settings):
     settings.pop('listmode', None)
     return changed
 
-
 def renderer_view_options():
     return tuple({'id': sid, 'renderer_id': sid,
                   'name': m.get('name', sid), 'manifest': dict(m)}
                  for sid, m in _MANIFESTS.items() if m.get('show_in_view_menu', True))
-
 
 def _size_defaults(manifest):
     import varinit
@@ -119,7 +111,6 @@ def _size_defaults(manifest):
     size = str(varinit.display.width) + 'x' + str(varinit.display.height)
     defaults.update((manifest.get('defaults_by_size', {}) or {}).get(size, {}) or {})
     return defaults
-
 
 def renderer_ui_profiles():
     return {sid: {
@@ -132,7 +123,6 @@ def renderer_ui_profiles():
         'skin_version': m.get('version', '')}
         for sid, m in _MANIFESTS.items()}
 
-
 def load(skin_id):
     skin_id = canonical_id(skin_id)
     if skin_id == 'list':
@@ -142,30 +132,35 @@ def load(skin_id):
     if skin_id not in _MANIFESTS or not _valid_id(skin_id):
         raise ValueError('Skin unavailable: ' + skin_id)
     path = _ROOT + '/skins/' + skin_id + '/renderer.py'
-    with open(path) as handle:
-        source = handle.read()
+    with open(path, 'rb') as handle:
+        source = handle.read().decode('utf-8')
     namespace = {'__name__': 'skin_' + skin_id, '__file__': path}
     exec(compile(source, path, 'exec'), namespace)
     if not callable(namespace.get('render')):
         raise ValueError('Skin requires render()')
-    for hook in ('on_enter', 'animate_tick', 'message_active', 'refresh_settings', 'on_exit'):
+    for hook in ('on_enter', 'animate_tick', 'message_active', 'refresh_settings', 'on_exit', 'fetch_idle'):
         if hook in namespace and not callable(namespace[hook]):
             raise ValueError('Invalid hook: ' + hook)
     return namespace
 
+_last_fault = None
+_last_fault_at = -60
 
-def _log_fault(phase, exc):
-    print('SKIN FAULT:', _active_id, phase, repr(exc))
+def _log_fault(phase, exc, recovering=False):
+    global _last_fault, _last_fault_at
+    skin = _active_id or (phase[9:] if phase.startswith('activate ') else 'unknown')
+    text = 'RevampedDepartures: ' + str(skin) + ' / ' + phase + ': ' + repr(exc)
+    print('SKIN FAULT:', text)
+    now = time.monotonic()
+    if text == _last_fault and now - _last_fault_at < 20:
+        return
+    _last_fault, _last_fault_at = text, now
     try:
-        try:
-            os.mkdir(_ROOT + '/logs')
-        except OSError:
-            pass
-        with open(_ROOT + '/logs/skin_fault.log', 'a') as handle:
-            handle.write(str(time.monotonic()) + ' ' + str(_active_id) + ' ' + phase + ' ' + repr(exc) + '\n')
-    except OSError:
-        pass
-
+        import functions
+        prefix = 'Attempting List fallback. ' if recovering else ''
+        functions.gui_notify(prefix + text, 'error', detail=text)
+    except Exception as notify_exc:
+        print('Skin fault reporting:', notify_exc)
 
 def _exit():
     global _active, _active_id
@@ -176,7 +171,6 @@ def _exit():
             _log_fault('on_exit', exc)
     _active = None
     _active_id = None
-
 
 def _reset_display():
     global _display_group, _display_children
@@ -209,10 +203,9 @@ def _reset_display():
     for bitmap in (functions.top, functions.bottom, functions.topbottom):
         functions.cls(bitmap)
 
-
 def _recover(phase, exc):
     global _recovering
-    _log_fault(phase, exc)
+    _log_fault(phase, exc, recovering=not _recovering)
     if _recovering:
         return False
     _recovering = True
@@ -223,7 +216,6 @@ def _recover(phase, exc):
         return False
     finally:
         _recovering = False
-
 
 def activate(skin_id, splash=False, apply_defaults=False):
     global _active, _active_id
@@ -239,6 +231,7 @@ def activate(skin_id, splash=False, apply_defaults=False):
         # Reclaim detached skin objects before allocating the next renderer.
         # Do not collect on every animation tick.
         import gc
+        functions._glyph_cache.clear()
         gc.collect()
         if splash:
             functions.view_switch_loading(2.0)
@@ -256,6 +249,7 @@ def activate(skin_id, splash=False, apply_defaults=False):
             varinit.settings.update(_size_defaults(manifest))
         if combined:
             varinit.settings.update(manifest.get('combined_defaults', {}))
+        varinit.settings['mins'] = functions.default_minute_suffix(skin_id)
         if manifest.get('reset_disruption_timer_on_enter'):
             varinit.shared['disruption_timer'] = time.monotonic()
         _active_id = skin_id
@@ -266,7 +260,6 @@ def activate(skin_id, splash=False, apply_defaults=False):
     except Exception as exc:
         return _recover('activate ' + skin_id, exc)
 
-
 def render(allow_messages=True):
     global _last_render
     import functions
@@ -276,15 +269,28 @@ def render(allow_messages=True):
         # Official third-party render() takes no arguments. Our built-in/shared
         # message preparation observes this flag without changing that contract.
         functions.skin_allow_messages = allow_messages
-        functions.diag_render_start(_active_id)
-        _active['render']()
+        functions.begin_departure_frame()
+        # Only a normal refresh can animate the previously completed frame.
+        functions._fetch_animation = None
+        if allow_messages and _last_render and functions.get_screen_state():
+            if _active_id == 'list':
+                functions._fetch_animation = functions.list_fetch_idle
+            else:
+                functions._fetch_animation = _active.get('fetch_idle')
+        try:
+            _active['render']()
+        except Exception:
+            functions.end_departure_frame(False)
+            raise
+        finally:
+            functions._fetch_animation = None
+        functions.end_departure_frame()
         _last_render = time.monotonic()
         functions.refresh()
-        functions.diag_render_end()
+        functions.collect_after_render()
         return True
     except Exception as exc:
         return _recover('render', exc)
-
 
 def animate_tick():
     import functions
@@ -302,7 +308,6 @@ def animate_tick():
         return bool(action)
     except Exception as exc:
         return _recover('animate_tick', exc)
-
 
 def refresh_settings():
     if _active and callable(_active.get('refresh_settings')):

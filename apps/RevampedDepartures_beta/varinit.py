@@ -2,10 +2,6 @@ from __main__ import display, matrix
 import displayio, microcontroller
 import os, time, json, functions, ampule, ipaddress, binascii, dicts
 
-
-
-
-
 def wd(): pass
 deviations_list = []
 deviations_timer = time.monotonic()
@@ -83,18 +79,17 @@ print()
 print("--------------------------------------------------------- ")
 print("Checking SETTINGS.TXT:")
 try:
-    with open("settings.txt") as f:
-        settings = json.loads(f.read())
+    with open("settings.txt", "rb") as f:
+        settings = json.loads(f.read().decode("utf-8"))
 except:
     try:
-        with open("settings.txt", "w") as f:
-            f.write(json.dumps(settingstxt))
+        with open("settings.txt", "wb") as f:
+            f.write(json.dumps(settingstxt).encode("utf-8"))
         print("Created new settings file!")
     except: print("Read only!!!")
 
-for all in settingstxt:
-    try:settings[all]
-    except: settings[all] = settingstxt[all]
+for _setting in settingstxt:
+    if _setting not in settings: settings[_setting] = settingstxt[_setting]
 
 try:
     if_long = display.width
@@ -115,7 +110,6 @@ print(" FREQUENCY:      ", microcontroller.cpu.frequency)
 print(" SCREEN-WIDTH:   ", if_long)
 print("--------------------------------------------------------- ")
 
-
 group = displayio.Group()
 display.root_group = group
 display.refresh()
@@ -126,8 +120,7 @@ bottom = displayio.Bitmap(1280, 16, 10)
 topbottom = displayio.Bitmap(max(200, if_long, if_tall), max(if_long, if_tall), 10)
 palette = displayio.Palette(10, dither=False)
 
-
-shared = {"loop_counter":-5,          
+shared = {"loop_counter":-5,
           "showstation":0,
           "scroll_timer":time.monotonic()-updatedelay,
           "nightcount": 0,
@@ -142,11 +135,6 @@ traffic_dict = {"METRO":settings["METRO"],
                 "TRAM":settings["TRAM"],
                 "SHIP":settings["SHIP"]}
 
- 
-
-    
-
-
 print(settings["stations"]["1"]["mystation"])
 if settings["stations"]["1"]["mystation"] == "":
     print("Adding old data to new dict...")
@@ -157,13 +145,13 @@ if settings["stations"]["1"]["mystation"] == "":
     settings["stations"]["1"]["BUS"] = settings["BUS"]
     settings["stations"]["1"]["TRAIN"] = settings["TRAIN"]
     settings["stations"]["1"]["TRAM"] = settings["TRAM"]
-    settings["stations"]["1"]["direction"] = settings["direction"] 
-    settings["stations"]["1"]["show_msgs"] = settings["show_msgs"] 
-    settings["stations"]["1"]["buses_option"] = settings["buses_option"] 
-    settings["stations"]["1"]["red"] = settings["red"] 
-    settings["stations"]["1"]["green"] = settings["green"] 
-    settings["stations"]["1"]["blue"] = settings["blue"] 
-    settings["stations"]["1"]["operator"] = settings["operator"] 
-    settings["stations"]["1"]["country"] = settings["country"] 
-    settings["stations"]["1"]["offset"] = settings["offset"] 
+    settings["stations"]["1"]["direction"] = settings["direction"]
+    settings["stations"]["1"]["show_msgs"] = settings["show_msgs"]
+    settings["stations"]["1"]["buses_option"] = settings["buses_option"]
+    settings["stations"]["1"]["red"] = settings["red"]
+    settings["stations"]["1"]["green"] = settings["green"]
+    settings["stations"]["1"]["blue"] = settings["blue"]
+    settings["stations"]["1"]["operator"] = settings["operator"]
+    settings["stations"]["1"]["country"] = settings["country"]
+    settings["stations"]["1"]["offset"] = settings["offset"]
     print("Done.")

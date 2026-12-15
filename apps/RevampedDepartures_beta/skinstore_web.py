@@ -1,8 +1,9 @@
 import json
-from __main__ import ampule, wifi
+from __main__ import ampule
 import skinstore as store
 import functions
-from css import _css
+from css import page_css
+from web_interface import navbar, _html_cls, tab_title
 
 def _esc(value):
     text = str(value if value is not None else "")
@@ -103,95 +104,46 @@ def _skin_cards():
         return "<div class='empty'>No skins found in the catalog.</div>"
     return "".join(rows)
 
-def _catalog_diagnostics():
-    catalog = store.STATE.get("catalog")
-    if not isinstance(catalog, dict):
-        return """
-<details class="card diag-fold">
-  <summary>Catalog diagnostics</summary>
-  <div class="fold-body"><div class="diag-grid"><span>Source</span><code>{source}</code><span>URL</span><code>{url}</code><span>Catalog</span><code>not loaded</code></div></div>
-</details>""".format(
-            source=_esc(store.STATE.get("catalog_source", "none")),
-            url=_esc(store.current_catalog_url() or "unknown"),
-        )
-
-    rows = [
-        ("Source", store.STATE.get("catalog_source", "none")),
-        ("URL", store.current_catalog_url() or "unknown"),
-        ("Schema", catalog.get("schema", "missing")),
-        ("raw_base", catalog.get("raw_base", "missing")),
-    ]
-
-    for skin in catalog.get("skins", []):
-        if not isinstance(skin, dict):
-            continue
-        sid = str(skin.get("id", "unknown"))
-        files = skin.get("files", "MISSING")
-        if isinstance(files, list):
-            files = ", ".join(str(x) for x in files)
-        rows.append((sid + " files", files))
-
-    body = "".join(
-        "<span>{}</span><code>{}</code>".format(_esc(k), _esc(v))
-        for k, v in rows
-    )
-    return "<details class='card diag-fold'><summary>Catalog diagnostics</summary><div class='fold-body'><div class='diag-grid'>{}</div></div></details>".format(body)
-
-def _installer_diagnostics():
-    body = ''.join('<span>{}</span><code>{}</code>'.format(_esc(k), _esc(v)) for k, v in store.installer_diagnostics())
-    return '<details class="card"><summary>Installer diagnostics</summary><div class="fold-body diag-grid">' + body + '</div></details>'
-
 def _html():
     state = store.STATE
-    ip = ""
-    try:
-        ip = str(wifi.radio.ipv4_address)
-    except Exception:
-        pass
-    error = state.get("catalog_error", "")
-    error_html = ""
-    action_message = state.get("action_message", "")
-    action_error = state.get("action_error", "")
-    repository_error = state.get("repository_error", "")
-    if action_message:
-        error_html += "<div class='card notice good'><b>{}</b></div>".format(_esc(action_message))
-    if action_error:
-        error_html += "<div class='card notice bad'><b>Skin action failed.</b><br><small>{}</small></div>".format(_esc(action_error))
-    if repository_error:
-        error_html += "<div class='card notice bad'><b>Repository error.</b><br><small>{}</small></div>".format(_esc(repository_error))
-    if error:
-        error_html += "<div class='card notice warn'><b>Remote catalog unavailable.</b><br>Local catalog and installed skins are shown where available.<br><small>{}</small></div>".format(_esc(error))
     return """<!doctype html>
-<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8">
-<title>DepartureBox Skin Store</title>
+<html{html_class}><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8">
+<title>{title}</title>
 <style>
 {shared_css}
-.skin-head{{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:12px}}.skin-id{{color:var(--muted);font-size:.72rem}}.meta-grid,.grid,.diag-grid{{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 12px;font-size:.8rem}}.meta-grid span,.grid span,.diag-grid span{{color:var(--muted)}}.meta-grid b,.grid b{{text-align:right;overflow-wrap:anywhere}}.diag-grid code{{overflow-wrap:anywhere;font-size:.72rem}}.badge{{font-size:.7rem;border:1px solid var(--border);border-radius:var(--r);padding:3px 8px;white-space:nowrap;color:var(--muted)}}.status-installed .badge{{color:#00e676}}.status-update .badge{{color:#ffb84d}}.status-incompatible .badge{{color:#ff7070}}.protected{{font-size:.7rem;color:var(--muted);display:block;margin-top:8px}}.skin-actions{{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}}.skin-action{{min-width:88px;box-shadow:none}}.skin-action:hover{{text-decoration:none}}.install{{background:linear-gradient(135deg,#00b050,#00e676);color:#111}}.reinstall{{background:#356ac3;color:#fff}}.update{{background:#d97706;color:#fff}}.uninstall{{background:#c92a2a;color:#fff}}.notice{{overflow-wrap:anywhere}}.notice.good{{border-color:#285f38}}.notice.warn{{border-color:#6b5327}}.notice.bad{{border-color:#6b2c2c}}.fold-body{{padding-top:10px}}.path-input{{margin-top:5px}}.empty{{color:var(--muted);padding:16px;text-align:center}}.store-refresh{{margin-top:12px;width:100%}}
+.skin-head{{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:12px}}.skin-id{{color:var(--muted);font-size:.72rem}}.meta-grid,.grid{{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 12px;font-size:.8rem}}.meta-grid span,.grid span{{color:var(--muted)}}.meta-grid b,.grid b{{text-align:right;overflow-wrap:anywhere}}.badge{{font-size:.7rem;border:1px solid var(--border);border-radius:var(--r);padding:3px 8px;white-space:nowrap;color:var(--muted)}}.status-installed .badge{{color:#00e676}}.status-update .badge{{color:#ffb84d}}.status-incompatible .badge{{color:#ff7070}}.protected{{font-size:.7rem;color:var(--muted);display:block;margin-top:8px}}.skin-actions{{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}}.skin-action{{min-width:88px;box-shadow:none}}.skin-action:hover{{text-decoration:none}}.install{{background:linear-gradient(135deg,#00b050,#00e676);color:#111}}.reinstall{{background:#356ac3;color:#fff}}.update{{background:#d97706;color:#fff}}.uninstall{{background:#c92a2a;color:#fff}}.fold-body{{padding-top:10px}}.latest-error{{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font-size:.78rem}}.path-input{{margin-top:5px}}.empty{{color:var(--muted);padding:16px;text-align:center}}.store-refresh{{margin-top:12px;width:100%}}
+html.dark .page a.btn.btn-sm.skin-action.install{{background:#00b050!important;color:#111!important}}html.dark .page a.btn.btn-sm.skin-action.reinstall{{background:#356ac3!important;color:#fff!important}}html.dark .page a.btn.btn-sm.skin-action.update{{background:#d97706!important;color:#fff!important}}html.dark .page a.btn.btn-sm.skin-action.uninstall{{background:#c92a2a!important;color:#fff!important}}.status-installed .badge{{color:#16803c}}.status-update .badge{{color:#a45a00}}.status-incompatible .badge{{color:#b42323}}html.dark .status-installed .badge{{color:#00e676!important}}html.dark .status-update .badge{{color:#ffb84d!important}}html.dark .status-incompatible .badge{{color:#ff7070!important}}
 </style></head>
-<body><nav class="navbar"><a class="nav-x" href="/" title="Back to Departures">&#8592;</a><span class="nav-title">SkinStore</span><div class="nav-info">{ip}</div><a class="nav-x" href="/" title="Close">&#2715;</a></nav>
+<body>{navbar}
 <main class="page">
 <div class="card"><div class="section-title">SkinStore</div><div class="meta-grid"><span>Catalog</span><b>{source}</b><span>Departures app version</span><b>{appver}</b></div><a class="btn btn-ghost store-refresh" href="/skinstore?refresh=1">Refresh catalog</a></div>
-{error}
-
 {cards}
 {repository_controls}
-{diagnostics}
-{installer}
+<details class="card"><summary>Latest error</summary><pre class="fold-body latest-error">{latest_error}</pre></details>
 </main></body></html>""".format(
-        shared_css=_css, installer=_installer_diagnostics(),
-        ip=_esc(ip), source=_esc(state.get("catalog_source", "none")),
+        shared_css=page_css(), html_class=_html_cls(), title=tab_title(), navbar=navbar("SkinStore", page=True),
+        source=_esc(state.get("catalog_source", "none")),
         appver=_esc(state.get("departurebox_version") or "Not found"),
-        root=_esc(state.get("departurebox_root") or "Not found"),
         repository_controls=_repository_controls(),
-        diagnostics=_catalog_diagnostics(),
-        error=error_html,
+        latest_error=_esc(functions.latest_error("store")),
         cards=_skin_cards()
     )
+
+def _report_error(context, detail):
+    text = 'SkinStore: ' + context + (': ' + str(detail) if detail else '')
+    functions.gui_notify(text, 'error')
+
+def _refresh():
+    previous = store.STATE.get('catalog_error')
+    store.refresh(use_remote=True)
+    error = store.STATE.get('catalog_error')
+    if error and error != previous:
+        _report_error('Remote catalog unavailable (local fallback)', error)
 
 @ampule.route("/skinstore", method="GET")
 def index(request):
     if not store.STATE.get("catalog") or "refresh" in request.params:
-        store.refresh(use_remote=True)
+        _refresh()
     return (200, {"Content-Type": "text/html; charset=utf-8"}, _html())
 
 @ampule.route("/skinstore/status", method="GET")
@@ -206,16 +158,17 @@ def repository_save(request):
     if store.set_repository(repository):
         functions.gui_notify("Skin repository updated")
     else:
-        functions.gui_notify("Skin repository could not be updated", "error")
+        _report_error("Repository error", store.STATE.get("repository_error"))
     return (200, {"Content-Type": "text/html; charset=utf-8"},
             '<meta http-equiv="refresh" content="0; url=/skinstore" />')
 
 @ampule.route("/skinstore/skin-action", method="GET")
 def skin_action(request):
     if not store.STATE.get("catalog"):
-        store.refresh(use_remote=True)
+        _refresh()
     skin_id = request.params.get("skin", "")
     action = request.params.get("action", "")
+    store.STATE.pop("cleanup_warning", None)
     if action == "uninstall":
         success = store.uninstall_skin(skin_id)
     else:
@@ -225,9 +178,13 @@ def skin_action(request):
             store.reconcile_installed_skins(skin_id)
         except Exception as exc:
             store.STATE["cleanup_warning"] = "Files committed; skin reload failed: " + str(exc)
-        functions.gui_notify("Skin " + action + " completed: " + skin_id)
+        warning = store.STATE.get('cleanup_warning')
+        if warning:
+            _report_error('Skin ' + action + ' completed with warning: ' + skin_id, warning)
+        else:
+            functions.gui_notify("Skin " + action + " completed: " + skin_id)
     else:
-        functions.gui_notify("Skin " + action + " failed: " + skin_id, "error")
+        _report_error("Skin " + action + " failed: " + skin_id, store.STATE.get("action_error"))
     return (200, {"Content-Type": "text/html; charset=utf-8"},
             '<meta http-equiv="refresh" content="0; url=/skinstore" />')
 

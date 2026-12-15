@@ -5,7 +5,6 @@ import skinloader
 skinloader.resync_skins()
 import functions
 from __main__ import *
-stop_wifi = True
 from functions import *
 from check_button import *
 varinit.last_button_state = last_button_state
@@ -24,6 +23,17 @@ delay = version_delay()
 
 from functions import refresh
 disp_init()
+functions._hand_over_wifi_power()
+# Native navbar expects True when the display is OFF.
+import load_settings
+
+def _led_hook(toggle=True):
+    if toggle:
+        functions.toggle_screen()
+    return not bool(varinit.on_off_counter)
+
+load_settings.led_hook = _led_hook
+load_settings.led_off = False
 # Convert old settings once; all subsequent runtime decisions use skin IDs.
 if skinloader.migrate_settings(varinit.settings):
     functions.savesettings()
@@ -49,24 +59,33 @@ while not varinit.exit:
         except: pass
 
         start_ap()
-        stop_wifi = False
         if varinit.tg3.y == 32: functions.switch(force=True, wifi_screen=True)
         varinit.reset_timer = time.monotonic()
         while wifi.radio.connected == False and not varinit.exit:
-            if time.monotonic() > varinit.reset_timer + varinit.network_delay:
+            if time.monotonic() > varinit.reset_timer + varinit.network_delay and not time_button():
                 varinit.reset_timer = time.monotonic()
                 wifiattempt(errmsg=False, _timeout=10, skipversion=True)
                 update_screen()
             ampule.listen(socket)
+            if check_if_button_pressed() == 2: varinit.exit = True
+    if varinit.exit: break
     if not functions.active_skin_is_classic_ticker() and not varinit.tg3.y == 0: functions.switch(force=False, _cls=bottom)
     varinit.first_start = False
-    if stop_wifi: wifi.radio.stop_ap()
+    if not __import__("__main__").settings.get("keep_setup_network", 1):
+        try: wifi.radio.stop_ap()
+        except Exception as exc: print("stop_ap:", exc)
     x = 1
     while wifi.radio.connected == True and not varinit.exit:
         x = 1 - x
         if x:
             ampule.listen(socket)
             check_button()
+        _fetch_mode = functions.low_fetch_state()
+        if _fetch_mode == 'skip':
+            time.sleep(0.01)
+            continue
+        if _fetch_mode == 'probe' and not varinit.shared.get('force_view_rebuild'):
+            functions.request_view_rebuild()
         _requested_id = functions.get_skin()
         _rebuild_requested = int(varinit.shared.get('force_view_rebuild', 0))
         if _requested_id != _active_view_id or _rebuild_requested:
