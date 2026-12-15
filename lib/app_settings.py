@@ -1,0 +1,522 @@
+# The installed apps and their settings as data (JSON), for the MatrixBOX phone app.
+#
+# An app describes its settings in settings.json in its folder (see app-design.md in
+# MatrixBOX-dev/matrixbox-apps):
+#   {"file": "settings.txt", "sections": [{"title": .., "settings": [{"key", "type", "label", ..}]}]}
+# The values stay where the app keeps them: "file", a JSON object, in the app's folder.
+#
+# System routes (they answer while an app runs too):
+#   GET  /system/apps                     the system's version, the running app, free space, and
+#                                         per installed app its version, description and whether
+#                                         it has settings.json
+#   GET  /system/app-settings?app=<name>  {"ok", "app", "running", "schema", "values", "data", "hidden",
+#                                          "options"}
+#   POST /system/app-settings?app=<name>  body {"key": .., "value": ..}
+#                                         -> {"ok": true, "value": ..} or {"ok": false, "error": ..}
+#   POST /system/run                      body {"app": <name>} starts an app (the running one is
+#                                         closed first), {"stop": true} closes the running app
+#   GET  /system/board-settings           the system settings the phone app shows: {"ok", "values",
+#                                         "apps"} (never the WiFi password or other keys)
+#   POST /system/board-settings           body {"key": .., "value": ..}, as /system/app-settings
+#
+# Pairing (system 1.034): the routes above that read or change settings, and /system/run, answer
+# only a paired phone: one that sends its token as the header X-Pair-Token. A phone is paired with
+# a 6-digit code the board shows on its display (so whoever pairs can see the board):
+#   POST /system/pair/start   body {"name": ..}   shows a code for 2 minutes (closes a running app
+#                                                 for that time and starts it again afterwards)
+#   POST /system/pair/finish  body {"code": .., "name": ..} -> {"ok": true, "token": ..}
+#   GET  /system/pair/check   {"ok": true, "paired": true/false} for the token sent
+#   GET  /system/pair/list    the paired phones (names), POST /system/pair/forget {"id": ..}
+# "Unpair all" on the start screen (step to it with the button, hold to choose) forgets every phone.
+# The board's own web pages are not affected: they stay open on the local network as before.
+#
+# While an app runs it owns its values: it keeps them in memory and saves them itself, so a
+# write to its file would be lost. A running app that has settings.json therefore sets
+#   app_settings.hook = {"get": fn() -> dict, "set": fn(key, value) -> None or error text}
+# (main.py clears it when the app ends). A running app without a hook: its settings can only
+# be changed on its own page. An app that does not run: the values are read from and written
+# to its file here.
+#
+# A "custom" setting is one the phone app draws a screen of its own for (its "screen" names
+# which). Its value is sent as it is kept, and it can only be changed while the app runs: the
+# app's hook checks it. A custom setting may name a JSON file in the app's folder as "data"
+# (lists the screen needs, such as countries); it comes along in "data" under the setting's key.
+# A setting with "live": true is changed only while the app runs too (the app does more than
+# store it). The hook's values may hold "_hidden": the keys that do not apply on this board, and
+# "_options": {key: [[value, label], ..]} for a choice or multi whose options only the running
+# app knows (such a setting is "live" too).
+import json, os
+import ampule, load_settings
+
+hook = None
+
+_MAX_TEXT = 200        # a text's longest, unless the setting says "max" (at most _MAX_LONG)
+_MAX_LONG = 4000
+
+
+def _json(obj, code=200):
+    return (code, {"Content-Type": "application/json"}, json.dumps(obj))
+
+
+def _fail(why, code=400):
+    return _json({"ok": False, "error": why}, code)
+
+
+def _running():
+    a = load_settings.app_running
+    return a if isinstance(a, str) else ""
+
+
+def _version_file(path):
+    # The newest version file of a folder ("v1.028"): (version, its JSON or {})
+    best = ""
+    try:
+        for f in os.listdir(path):
+            if f[0] == "v" and f[1:2].isdigit() and f[1:] > best: best = f[1:]
+    except OSError:
+        return "", {}
+    if not best: return "", {}
+    try:
+        with open(path.rstrip("/") + "/v" + best) as fh:
+            return best, json.loads(fh.read())
+    except Exception:
+        return best, {}
+
+
+def _exists(path):
+    try:
+        os.stat(path)
+        return True
+    except OSError:
+        return False
+
+
+def _schema(name):
+    with open(load_settings.app_dir(name) + "/settings.json") as f:
+        s = json.loads(f.read())
+    if not isinstance(s, dict) or not isinstance(s.get("sections"), list):
+        raise ValueError("settings.json has no sections")
+    return s
+
+
+def _settings_of(schema):
+    out = {}
+    for sec in schema["sections"]:
+        for st in sec.get("settings", ()):
+            if isinstance(st, dict) and st.get("key"): out[st["key"]] = st
+    return out
+
+
+def _app_file(name, f):
+    if not isinstance(f, str) or not f or f.startswith("/") or ".." in f:
+        raise ValueError("settings.json names no usable file")
+    return load_settings.app_dir(name) + "/" + f
+
+
+def _values_file(name, schema):
+    return _app_file(name, schema.get("file", ""))
+
+
+def _read_values(name, schema):
+    try:
+        with open(_values_file(name, schema)) as f:
+            v = json.loads(f.read())
+        return v if isinstance(v, dict) else {}
+    except OSError:
+        return {}      # not made yet: the app writes it at its first start
+
+
+def _hex_colour(v):
+    return isinstance(v, str) and len(v) == 7 and v[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in v[1:])
+
+
+def _check(st, v, current, opts=None):
+    # The value to store for setting st, or raises ValueError with the reason. opts: the
+    # setting's options as the running app gives them (for options only it knows).
+    t = st.get("type")
+    opts = st.get("options") or opts
+    allowed = [o[0] if isinstance(o, list) else o for o in opts] if opts else None
+    longest = min(int(st.get("max", _MAX_TEXT)), _MAX_LONG)
+    if t == "switch":
+        if v not in (True, False, 0, 1): raise ValueError("on or off")
+        like = current if current is not None else st.get("default", 0)
+        return bool(v) if isinstance(like, bool) else int(bool(v))
+    if t in ("range", "number"):
+        if isinstance(v, bool) or not isinstance(v, (int, float)): raise ValueError("a number")
+        if isinstance(v, float) and not isinstance(st.get("step", 1), float):
+            if v != int(v): raise ValueError("a whole number")
+            v = int(v)
+        lo, hi = st.get("min"), st.get("max")
+        if (lo is not None and v < lo) or (hi is not None and v > hi):
+            raise ValueError("between %s and %s" % (lo, hi))
+        return v
+    if t == "colour" and not allowed:
+        if not _hex_colour(v): raise ValueError("a colour as #rrggbb")
+        return v.lower()
+    if t in ("choice", "colour"):
+        if allowed is None: raise ValueError("chosen while the app runs")
+        if v not in allowed: raise ValueError("one of " + ", ".join(str(a) for a in allowed))
+        return v
+    if t == "multi":
+        if allowed is None: raise ValueError("chosen while the app runs")
+        if not isinstance(v, list) or any(x not in allowed for x in v) or len(set(v)) != len(v):
+            raise ValueError("a list of: " + ", ".join(str(a) for a in allowed))
+        return v
+    if t in ("text", "password"):
+        if not isinstance(v, str) or len(v) > longest: raise ValueError("a text up to %d letters" % longest)
+        return v
+    if t == "list":
+        if not isinstance(v, list) or not all(isinstance(x, str) and len(x) <= longest for x in v):
+            raise ValueError("a list of texts")
+        if "max_items" in st and len(v) > int(st["max_items"]): raise ValueError("at most %d items" % int(st["max_items"]))
+        return v
+    if t == "custom": return v      # the app's hook checks it
+    raise ValueError("changed on the app's own page")    # a type this system does not know
+
+
+def _app_name(request):
+    name = ampule.url_decoder(request.params.get("app", ""))
+    return name if load_settings.is_installed(name) else ""
+
+
+@ampule.route("/system/apps")
+def _apps(request):
+    apps = []
+    for name in load_settings.installed_apps():
+        path = load_settings.app_dir(name)
+        ver, data = _version_file(path)
+        apps.append({"name": name, "version": ver,
+                     "description": str(data.get("description", "")) if isinstance(data, dict) else "",
+                     "settings": _exists(path + "/settings.json")})
+    sys_ver, _ = _version_file("/")
+    try:
+        s = os.statvfs("/")
+        free = s[0] * s[3]
+    except Exception:
+        free = None
+    return _json({"ok": True, "system": sys_ver, "running": _running(), "free": free, "apps": apps})
+
+
+class _Request:
+    # What an app's own /exit handler is given when the phone app closes the app.
+    params, headers, body = {}, {}, ""
+
+
+def _close_running():
+    # The running app closes as if its own page's x was pressed: its /exit handler (apps keep their
+    # own way of ending: a flag of their own, or load_settings.app_running). No handler: the system's.
+    for matcher, route in ampule.routes:
+        if route["method"] == "GET" and matcher.match("/exit"):
+            try:
+                route["func"](_Request())
+                return
+            except Exception as e:
+                print("app_settings exit:", e)
+    load_settings.app_running = False
+
+
+@ampule.route("/system/run", method="POST")
+def _run(request):
+    if not paired(request): return _not_paired()
+    try:
+        body = json.loads(request.body or "{}")
+    except Exception:
+        return _fail("Send {\"app\": ..} or {\"stop\": true}")
+    running = _running()
+    if body.get("stop"):
+        load_settings.run_next = None
+        if running: _close_running()
+        return _json({"ok": True, "running": running, "next": ""})
+    name = str(body.get("app", ""))
+    if not load_settings.is_installed(name): return _fail("No such app", 404)
+    if running == name: return _json({"ok": True, "running": running, "next": ""})
+    if running:
+        load_settings.run_next = name       # main.py starts it when the running app has ended
+        _close_running()
+    else:
+        load_settings.app_running = name    # as the start page's Run does
+    return _json({"ok": True, "running": running, "next": name})
+
+
+@ampule.route("/system/app-settings")
+def _get(request):
+    if not paired(request): return _not_paired()
+    name = _app_name(request)
+    if not name: return _fail("No such app", 404)
+    try:
+        schema = _schema(name)
+    except OSError:
+        return _fail("This app has no settings.json", 404)
+    except Exception as e:
+        return _fail("settings.json: " + str(e), 500)
+    running = _running() == name
+    try:
+        src = hook["get"]() if (running and hook) else _read_values(name, schema)
+    except Exception as e:
+        return _fail("Could not read the settings: " + str(e), 500)
+    values, data = {}, {}
+    for key, st in _settings_of(schema).items():
+        if st.get("type") == "password": continue    # never send a password back
+        values[key] = src.get(key, st.get("default"))
+        if st.get("type") == "custom" and st.get("data"):
+            try:
+                with open(_app_file(name, st["data"])) as f:
+                    data[key] = json.loads(f.read())
+            except Exception as e:
+                print("app_settings data:", e)
+    hidden = src.get("_hidden") if (running and hook) else None
+    hidden = [k for k in hidden if isinstance(k, str)] if isinstance(hidden, list) else []
+    options = src.get("_options") if (running and hook) else None
+    return _json({"ok": True, "app": name, "running": running, "schema": schema, "values": values,
+                  "data": data, "hidden": hidden, "options": options if isinstance(options, dict) else {}})
+
+
+@ampule.route("/system/app-settings", method="POST")
+def _set(request):
+    if not paired(request): return _not_paired()
+    name = _app_name(request)
+    if not name: return _fail("No such app", 404)
+    try:
+        body = json.loads(request.body or "{}")
+        key, v = body["key"], body["value"]
+    except Exception:
+        return _fail("Send {\"key\": .., \"value\": ..}")
+    try:
+        schema = _schema(name)
+    except Exception:
+        return _fail("This app has no usable settings.json", 404)
+    st = _settings_of(schema).get(key)
+    if not st: return _fail("No setting " + str(key), 404)
+    running = _running() == name
+    if running and not hook:
+        return _fail("Change this on the app's own page while it runs", 409)
+    if (st.get("type") == "custom" or st.get("live")) and not running:
+        return _fail("Start the app on the board to change this", 409)
+    try:
+        src = hook["get"]() if running else _read_values(name, schema)
+        dyn = src.get("_options") if running else None
+        v = _check(st, v, src.get(key), dyn.get(key) if isinstance(dyn, dict) else None)
+    except ValueError as e:
+        return _fail(str(key) + " must be " + str(e))
+    if running:
+        try:
+            why = hook["set"](key, v)
+        except Exception as e:
+            why = str(e)
+        if why: return _fail(why)
+        return _json({"ok": True, "value": hook["get"]().get(key, v)})
+    values = _read_values(name, schema)
+    if values.get(key) == v and key in values:
+        return _json({"ok": True, "value": v})     # nothing changed: nothing is written
+    values[key] = v
+    try:
+        with open(_values_file(name, schema), "w") as f:
+            f.write(json.dumps(values))
+    except Exception as e:
+        return _fail("Could not save (is the drive unlocked over USB?): " + str(e), 500)
+    return _json({"ok": True, "value": v})
+
+
+# ---- System settings, for the phone app's own System settings screen ----
+# rotation 0/90/180/270, autostart and screensaver an installed app or "", the rest switches (0/1).
+_BOARD_KEYS = ("rotation", "autostart", "screensaver", "ble_setup", "keep_setup_network", "enable_button")
+_SWITCHES = ("ble_setup", "keep_setup_network", "enable_button")
+
+
+def _board_values():
+    import __main__
+    st = __main__.settings
+    v = {}
+    for k in _BOARD_KEYS:
+        x = st.get(k, 1 if k in ("keep_setup_network", "enable_button") else (0 if k != "autostart" and k != "screensaver" else ""))
+        if k in _SWITCHES: x = 0 if str(x).lower() in ("false", "0", "", "none") else 1
+        elif k == "rotation":
+            try: x = int(x)
+            except Exception: x = 0
+        else: x = x if isinstance(x, str) else ""
+        v[k] = x
+    v["ssid"] = st.get("ssid", "")
+    return v
+
+
+@ampule.route("/system/board-settings")
+def _board_get(request):
+    if not paired(request): return _not_paired()
+    try:
+        return _json({"ok": True, "values": _board_values(), "apps": load_settings.installed_apps()})
+    except Exception as e:
+        return _fail(str(e), 500)
+
+
+@ampule.route("/system/board-settings", method="POST")
+def _board_set(request):
+    if not paired(request): return _not_paired()
+    import __main__, sys
+    try:
+        body = json.loads(request.body or "{}")
+        key, v = body.get("key"), body.get("value")
+    except Exception:
+        return _fail("Send {\"key\": .., \"value\": ..}")
+    if key not in _BOARD_KEYS: return _fail("Unknown setting")
+    st = __main__.settings
+    if key == "rotation":
+        try: v = int(v)
+        except Exception: v = -1
+        if v not in (0, 90, 180, 270): return _fail("Rotation is 0, 90, 180 or 270")
+    elif key in ("autostart", "screensaver"):
+        v = "" if not v else str(v)
+        if v and not load_settings.is_installed(v): return _fail("No such app")
+    else:
+        if v not in (0, 1, True, False): return _fail("On or off")
+        v = 1 if v else 0
+    st[key] = v
+    if not __main__.savesettings(st): return _fail("The board could not save (its drive is read-only)", 500)
+    home = not _running()
+    if key == "rotation":
+        import load_screen
+        load_screen.display.rotation = v
+    elif key == "screensaver":     # (autostart is read when the board starts)
+        __main__.screensaver_app = v
+    elif key == "keep_setup_network":
+        w = sys.modules.get("wlan")
+        import wifi
+        if w and wifi.radio.connected:
+            try:
+                if v and not wifi.radio.ap_active: w.start_hotspot()
+                elif not v and wifi.radio.ap_active: wifi.radio.stop_ap()
+            except Exception as e: print("setup network:", e)
+    if home:
+        try: __main__.render_home_screen()
+        except Exception as e: print("home screen:", e)
+    return _json({"ok": True, "value": v})
+
+
+# ---- Pairing (see the top of this file) ----
+_PHONES = "/phones.json"     # {"phones": [{"id", "name", "token"}]}
+_MAX_PHONES = 10
+_pair = {"code": "", "until": 0, "tries": 0, "resume": "", "shown": False}
+
+
+def _phones():
+    try:
+        with open(_PHONES) as f: return json.load(f).get("phones", [])
+    except Exception:
+        return []
+
+
+def _save_phones(phones):
+    with open(_PHONES, "w") as f: f.write(json.dumps({"phones": phones}))
+    load_settings.installed_apps_list = []     # the start screen's list shows "Unpair all" only with phones
+
+
+def has_phones():
+    return bool(_phones())
+
+
+def forget_all():
+    try: os.remove(_PHONES)
+    except OSError: pass
+    load_settings.installed_apps_list = []
+
+
+def paired(request):
+    t = request.headers.get("x-pair-token", "")
+    return bool(t) and any(p.get("token") == t for p in _phones())
+
+
+def _not_paired():
+    return _json({"ok": False, "pair": True, "error": "Pair this phone with the board first"}, 401)
+
+
+def _hex(n):
+    return "".join("%02x" % b for b in os.urandom(n))
+
+
+def _body(request):
+    try: return json.loads(request.body or "{}")
+    except Exception: return {}
+
+
+def _pair_end():
+    # The code is gone: the start screen again, and the app that ran before starts again.
+    import time, __main__
+    resume = _pair["resume"]
+    _pair.update(code="", until=0, tries=0, resume="", shown=False)
+    try: __main__.render_home_screen()
+    except Exception as e: print("home screen:", e)
+    if resume and not _running(): load_settings.app_running = resume
+
+
+def poll():
+    # Called by main.py's loop on the start screen: shows the code once the start screen is
+    # there, and ends it after 2 minutes.
+    import time
+    if not _pair["code"]: return
+    if time.monotonic() > _pair["until"]:
+        _pair_end()
+        return
+    if not _pair["shown"] and not _running():
+        import load_screen
+        load_screen.clearscreen(lines=True)
+        load_screen.pcenter([("Pairing code", "brightwhite"), (_pair["code"], "orange")])
+        _pair["shown"] = True
+
+
+@ampule.route("/system/pair/start", method="POST")
+def _pair_start(request):
+    import time
+    code = "%06d" % (int.from_bytes(os.urandom(4), "big") % 1000000)
+    running = _running()
+    _pair.update(code=code, until=time.monotonic() + 120, tries=0, shown=False,
+                 resume=_pair["resume"] or running)
+    if running:
+        load_settings.run_next = None
+        _close_running()          # the code shows on the start screen; the app starts again afterwards
+    return _json({"ok": True, "seconds": 120})
+
+
+@ampule.route("/system/pair/finish", method="POST")
+def _pair_finish(request):
+    import time
+    body = _body(request)
+    if not _pair["code"] or time.monotonic() > _pair["until"]:
+        return _fail("The code has run out. Ask for a new one.", 410)
+    if str(body.get("code", "")).strip() != _pair["code"]:
+        _pair["tries"] += 1
+        if _pair["tries"] >= 5:
+            _pair_end()
+            return _fail("Wrong code five times. Ask for a new one.", 403)
+        return _fail("Wrong code", 403)
+    phone = {"id": _hex(4), "name": str(body.get("name") or "Phone")[:40], "token": _hex(16)}
+    phones = (_phones() + [phone])[-_MAX_PHONES:]
+    try:
+        _save_phones(phones)
+    except OSError:
+        return _fail("The board could not save (its drive is read-only)", 500)
+    _pair_end()
+    return _json({"ok": True, "token": phone["token"], "id": phone["id"]})
+
+
+@ampule.route("/system/pair/check")
+def _pair_check(request):
+    return _json({"ok": True, "paired": paired(request)})
+
+
+@ampule.route("/system/pair/list")
+def _pair_list(request):
+    if not paired(request): return _not_paired()
+    me = request.headers.get("x-pair-token", "")
+    return _json({"ok": True, "phones": [{"id": p["id"], "name": p["name"], "me": p["token"] == me} for p in _phones()]})
+
+
+@ampule.route("/system/pair/forget", method="POST")
+def _pair_forget(request):
+    if not paired(request): return _not_paired()
+    gone = str(_body(request).get("id", ""))
+    phones = [p for p in _phones() if p["id"] != gone]
+    try:
+        if phones: _save_phones(phones)
+        else: forget_all()
+    except OSError:
+        return _fail("The board could not save (its drive is read-only)", 500)
+    return _json({"ok": True})

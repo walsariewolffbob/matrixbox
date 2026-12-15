@@ -1,4 +1,5 @@
 # Ampule --> https://github.com/deckerego/ampule
+import gc
 import io
 import re
 import time
@@ -6,6 +7,7 @@ from errno import EAGAIN, ECONNRESET
 
 BUFFER_SIZE = 1024*8
 _recv_buffer = bytearray(BUFFER_SIZE)
+_recv_view = memoryview(_recv_buffer)   # slices of this do not copy
 routes = []
 system_routes = []
 variable_re = re.compile("^<([a-zA-Z]+)>$")
@@ -17,6 +19,54 @@ _loop_ms = 0
 
 def loop_time_ms():
     return round(_loop_ms, 1)
+
+def url_decoder(s):
+    """Decode a www-form-urlencoded string ('+' -> space, %XX -> byte).
+
+    Request.params values are left raw (see __parse_params below), so any
+    route handler that needs free-text input (query values that may contain
+    spaces, punctuation, or non-ASCII) should decode it with this first.
+    """
+    out = bytearray()
+    s = s.replace("+", " ")
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c == "%" and i + 2 < len(s):
+            try:
+                out.append(int(s[i + 1:i + 3], 16))
+                i += 3
+                continue
+            except ValueError:
+                pass
+        out.extend(c.encode("utf-8"))
+        i += 1
+    try:
+        return bytes(out).decode("utf-8")
+    except UnicodeError:
+        return s
+
+def parse_qs(body):
+    """Parse an application/x-www-form-urlencoded body into a dict.
+
+    Both keys and values are decoded with url_decoder(). For a repeated
+    key, the last occurrence wins -- this matches web_components.checkbox()'s
+    zero_fallback pattern, where a checked box's own "1" is placed after its
+    always-present hidden "0" in form/DOM order, so FormData submits
+    "field=0&field=1" when checked and only "field=0" when unchecked.
+    """
+    params = {}
+    if not body:
+        return params
+    for pair in body.split("&"):
+        if not pair:
+            continue
+        key, sep, value = pair.partition("=")
+        key = url_decoder(key)
+        if sep:
+            value = url_decoder(value)
+        params[key] = value
+    return params
 
 class Request:
     def __init__(self, method, full_path):
@@ -65,12 +115,13 @@ def __read_request(client):
             num_received = client.recv_into(_recv_buffer)
             if num_received == 0:
                 break
-            for i in range(num_received):
-                if _recv_buffer[i] == 0x00:
-                    num_received = i
-                    break
+            # Cut the packet at its first NUL byte. One C-level search instead of a
+            # Python loop over every received byte (up to 8 KB per recv).
+            nul = _recv_buffer.find(b'\x00', 0, num_received)
+            if nul >= 0:
+                num_received = nul
             if num_received > 0:
-                message.extend(_recv_buffer[:num_received])
+                message.extend(_recv_view[:num_received])
                 last_data = time.monotonic()
             if hdr_end < 0:
                 hdr_end = message.find(b'\r\n\r\n')
@@ -105,37 +156,41 @@ def __read_request(client):
 
 def __send_response(client, code, headers, data):
     headers['Access-Control-Allow-Origin'] = '*'
-    headers["Content-Type"] = "text/html; charset=utf-8"
+    if "Content-Type" not in headers: headers["Content-Type"] = "text/html; charset=utf-8"   # a route may set its own (the favicon is an SVG image)
     headers["Server"] = "Ampule/0.0.1-alpha (CircuitPython)"
     headers["Connection"] = "close"
     if isinstance(data, str):
-        data = data.encode("utf-8")
+        # A big page (Departures' settings page is about 76 KB) needs one free piece of memory of
+        # its size; right after an app starts the free memory is in small pieces. Tidy up once.
+        try: data = data.encode("utf-8")
+        except MemoryError:
+            gc.collect()
+            data = data.encode("utf-8")
     headers["Content-Length"] = len(data)
 
-    parts = []
-    parts.append(("HTTP/1.0 %i OK\r\n" % code).encode())
-    for k, v in headers.items():
-        parts.append(("%s: %s\r\n" % (k, v)).encode())
-    parts.append(b"\r\n")
-    parts.append(data)
-    parts.append(b"\r\n")
-    response_buffer = b"".join(parts)
+    head = ("HTTP/1.0 %i OK\r\n" % code) + "".join("%s: %s\r\n" % (k, v) for k, v in headers.items()) + "\r\n"
+    # The head and the page go out one after the other: joined, the page would need a second
+    # copy of its size in memory at the same moment.
+    sent = __send_all(client, memoryview(head.encode()))
+    sent += __send_all(client, memoryview(data))   # slicing a memoryview does not copy the rest of the page
+    return sent + __send_all(client, memoryview(b"\r\n"))
 
+def __send_all(client, response_view):
     # unreliable sockets on ESP32-S2: see https://github.com/adafruit/circuitpython/issues/4420#issuecomment-814695753
-    response_length = len(response_buffer)
+    response_length = len(response_view)
     bytes_sent_total = 0
+    if not response_length: return 0
     while True:
         try:
-            bytes_sent = client.send(response_buffer)
+            bytes_sent = client.send(response_view[bytes_sent_total:])
             bytes_sent_total += bytes_sent
             if bytes_sent_total >= response_length:
                 return bytes_sent_total
             else:
-                response_buffer = response_buffer[bytes_sent:]
                 continue
         except OSError as e:
             if e.errno == 11:       # EAGAIN: no bytes have been transfered
-                time.sleep(0.1)
+                time.sleep(0.01)   # short: a full send buffer usually drains within milliseconds
                 continue
             else:
                 return bytes_sent_total
@@ -183,26 +238,59 @@ def listen(socket):
         #print("OS Error with socket:", e)
         raise e
 
+    request = None
     try:
         request = __read_request(client)
         if request is None:
             return
+        # garbage from earlier work is cleared before the request runs (CircuitPython only collects when it runs out)
+        #gc.collect() # This had to be commented out in order to keep the main LOOP tight. Enabling it fixes the RAM overhead. A solution is needed.
         match = __match_route(request.path, request.method)
         if match:
             args, route = match
-            status, headers, body = route["func"](request, *args)
+            try:
+                status, headers, body = route["func"](request, *args)
+            except MemoryError:
+                # Only a plain page load is tried again: a request that changes something might
+                # already have changed it.
+                if request.method != "GET" or request.params: raise
+                gc.collect()
+                status, headers, body = route["func"](request, *args)
             __send_response(client, status, headers, body)
         else:
             #__send_response(client, 404, {}, "Not found") # 2026-09-06 Trying to fix web-UI bug 
-            __send_response(client, 200, {}, """<meta http-equiv="refresh" content="0; url=../" />""")
+            #__send_response(client, 200, {}, """<meta http-equiv="refresh" content="0; url=../" />""")
+            __send_response(client, 302, {"Location": "/"}, "")
     except BaseException as e:
         print("Error with request:", e)
         try:
-            __send_response(client, 500, {}, "Error")
+            gc.collect()
+            body = _error_page(e, request is not None and request.method == "GET" and not request.params)
+            __send_response(client, 500, {}, body)
         except:
             pass
     finally:
         client.close()
+
+_ERROR_PAGE = ('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+               '%s<title>MatrixBOX</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;'
+               'background:#141414;color:#eee;font:16px/1.5 system-ui,-apple-system,sans-serif}div{max-width:420px;padding:24px}'
+               'h1{font-size:20px;margin:0 0 8px}p{margin:0 0 10px;color:#bbb}a{color:#f39200}small{color:#777}</style></head>'
+               '<body><div><h1>%s</h1>%s</div></body></html>')
+
+def _error_page(e, retry):
+    """The page a request gets when it failed on the board (kept small: memory may be short)."""
+    if isinstance(e, MemoryError):
+        # Free memory comes back by itself: the page reloads a moment later.
+        return _ERROR_PAGE % ('<meta http-equiv="refresh" content="3">' if retry else "",
+                              "One moment",
+                              "<p>The board was short of memory for this page" + (" and tries again in a few seconds." if retry else ". Try again in a few seconds.") + "</p>")
+    why = str(e).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")[:200]
+    return _ERROR_PAGE % ("", "Something went wrong",
+                          "<p>The board could not show this page. Reload it.</p>"
+                          "<p>If it keeps happening, restart the board. If that does not help, install the firmware again: "
+                          "<a href='https://matrixbox.app/pages/setup#flash'>matrixbox.app/pages/setup</a></p>"
+                          "<small>" + type(e).__name__ + (": " + why if why else "") + "</small>")
 
 def route(rule, method='GET'):
     """Anything under /system/... is also promoted to system_route"""

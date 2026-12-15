@@ -2,37 +2,47 @@
 #from load_settings import savesettings
 from __main__ import *
 import __main__
-from web_components import checkbox, save_button, password_field
+from web_components import checkbox, save_button, password_field, icon
 import storage
+from system_css import css
+import installer
+from js_code import _WIFI_NAV_JS, _THEME_JS, DOWNLOAD_JS_0, DOWNLOAD_JS_0A, DOWNLOAD_JS_1, DOWNLOAD_JS_2, DOWNLOAD_JS_3, DOWNLOAD_JS_4, SHELL_JS
+from installer import (stage_install, commit_install, _THIRD_PARTY_APPS_API, _THIRD_PARTY_APPS_RAW, _fmt_size, _back_to_home_screen, _bootstrapper_urls, _cache_fresh, _catalog_from_paths, _draw_progress, _free_space, _get_third_party_apps, _repo_api_base, _space_needed, _store_api_url, APPS_API_URL, apps_base, repo_base, _third_party_app_metadata, _third_party_bootstrapper_urls, _total_space, get_updates, install_app)
+try: _BOOT_ID = "".join(["%02x" % x for x in os.urandom(4)])
+except Exception: _BOOT_ID = str(time.monotonic_ns())
 #from main import connect_to_network
 #import __main__
 #print(dir(__main__))
 
-_FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><filter id="led-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="32" height="32" rx="5" fill="#0d0d0d"/><rect x="0.5" y="0.5" width="31" height="31" rx="4.5" fill="none" stroke="#2a2a2a" stroke-width="1"/><circle cx="6" cy="6" r="1.8" fill="#1c1c1c"/><circle cx="11" cy="6" r="1.8" fill="#1c1c1c"/><circle cx="16" cy="6" r="1.8" fill="#1c1c1c"/><circle cx="21" cy="6" r="1.8" fill="#1c1c1c"/><circle cx="26" cy="6" r="1.8" fill="#1c1c1c"/><circle cx="6" cy="11" r="1.8" fill="#1c1c1c"/><circle cx="11" cy="11" r="1.8" fill="#1c1c1c"/><circle cx="16" cy="11" r="1.8" fill="#1c1c1c"/><circle cx="21" cy="11" r="1.8" fill="#1c1c1c"/><circle cx="26" cy="11" r="1.8" fill="#1c1c1c"/><circle cx="6" cy="16" r="1.8" fill="#1c1c1c"/><circle cx="11" cy="16" r="1.8" fill="#1c1c1c"/><circle cx="16" cy="16" r="1.8" fill="#1c1c1c"/><circle cx="21" cy="16" r="1.8" fill="#1c1c1c"/><circle cx="26" cy="16" r="1.8" fill="#1c1c1c"/><circle cx="6" cy="21" r="1.8" fill="#1c1c1c"/><circle cx="11" cy="21" r="1.8" fill="#1c1c1c"/><circle cx="16" cy="21" r="1.8" fill="#1c1c1c"/><circle cx="21" cy="21" r="1.8" fill="#1c1c1c"/><circle cx="26" cy="21" r="1.8" fill="#1c1c1c"/><circle cx="6" cy="26" r="1.8" fill="#1c1c1c"/><circle cx="11" cy="26" r="1.8" fill="#1c1c1c"/><circle cx="16" cy="26" r="1.8" fill="#1c1c1c"/><circle cx="21" cy="26" r="1.8" fill="#1c1c1c"/><circle cx="26" cy="26" r="1.8" fill="#1c1c1c"/><circle cx="6" cy="6" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="26" cy="6" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="6" cy="11" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="11" cy="11" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="21" cy="11" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="26" cy="11" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="6" cy="16" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="16" cy="16" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="26" cy="16" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="6" cy="21" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="26" cy="21" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="6" cy="26" r="1.8" fill="#ffc800" filter="url(#led-glow)"/><circle cx="26" cy="26" r="1.8" fill="#ffc800" filter="url(#led-glow)"/></svg>'
-exitbutton = """<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><link rel="icon" type="image/svg+xml" href="/system/favicon.svg"><style>body{background:#08080f;color:#eeeef5;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;margin:0}a.xbtn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:10px;background:linear-gradient(135deg,#e03c3c,#ff6060);color:#fff;font-weight:700;font-size:.95rem;text-decoration:none;box-shadow:0 2px 14px rgba(224,60,60,.35)}.lbl{color:#7070a0;font-size:.75rem;text-transform:uppercase;letter-spacing:1.5px}</style></head><body><p class="lbl">App Running</p><a class="xbtn" href="/exit">&#x2715; Exit App</a>"""
+# The round MatrixBOX mark (black LED-matrix disc, glowing orange M), drawn compactly: dots are zero-length round strokes.
+_FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 86.325"><defs><filter id="s2g" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="47.6" y="0" width="20" height="16.1" rx="4.025" fill="#141414" stroke="#3a3a3a" stroke-width="1.5"/><g transform="translate(0,6.325)"><rect x="0.75" y="0.75" width="78.5" height="78.5" rx="15" fill="#141414" stroke="#3a3a3a" stroke-width="1.5"/><g transform="translate(5,5)"><circle cx="5" cy="5" r="3.6" fill="#2b2b2b"/><circle cx="5" cy="15" r="3.6" fill="#2b2b2b"/><circle cx="5" cy="25" r="3.6" fill="#2b2b2b"/><circle cx="5" cy="35" r="3.6" fill="#2b2b2b"/><circle cx="5" cy="45" r="3.6" fill="#2b2b2b"/><circle cx="5" cy="55" r="3.6" fill="#2b2b2b"/><circle cx="5" cy="65" r="3.6" fill="#2b2b2b"/><circle cx="15" cy="5" r="3.6" fill="#2b2b2b"/><circle cx="15" cy="65" r="3.6" fill="#2b2b2b"/><circle cx="25" cy="5" r="3.6" fill="#2b2b2b"/><circle cx="25" cy="15" r="3.6" fill="#2b2b2b"/><circle cx="25" cy="35" r="3.6" fill="#2b2b2b"/><circle cx="25" cy="45" r="3.6" fill="#2b2b2b"/><circle cx="25" cy="55" r="3.6" fill="#2b2b2b"/><circle cx="25" cy="65" r="3.6" fill="#2b2b2b"/><circle cx="35" cy="5" r="3.6" fill="#2b2b2b"/><circle cx="35" cy="15" r="3.6" fill="#2b2b2b"/><circle cx="35" cy="25" r="3.6" fill="#2b2b2b"/><circle cx="35" cy="45" r="3.6" fill="#2b2b2b"/><circle cx="35" cy="55" r="3.6" fill="#2b2b2b"/><circle cx="35" cy="65" r="3.6" fill="#2b2b2b"/><circle cx="45" cy="5" r="3.6" fill="#2b2b2b"/><circle cx="45" cy="15" r="3.6" fill="#2b2b2b"/><circle cx="45" cy="35" r="3.6" fill="#2b2b2b"/><circle cx="45" cy="45" r="3.6" fill="#2b2b2b"/><circle cx="45" cy="55" r="3.6" fill="#2b2b2b"/><circle cx="45" cy="65" r="3.6" fill="#2b2b2b"/><circle cx="55" cy="5" r="3.6" fill="#2b2b2b"/><circle cx="55" cy="65" r="3.6" fill="#2b2b2b"/><circle cx="65" cy="5" r="3.6" fill="#2b2b2b"/><circle cx="65" cy="15" r="3.6" fill="#2b2b2b"/><circle cx="65" cy="25" r="3.6" fill="#2b2b2b"/><circle cx="65" cy="35" r="3.6" fill="#2b2b2b"/><circle cx="65" cy="45" r="3.6" fill="#2b2b2b"/><circle cx="65" cy="55" r="3.6" fill="#2b2b2b"/><circle cx="65" cy="65" r="3.6" fill="#2b2b2b"/><g filter="url(#s2g)"><circle cx="15" cy="25" r="4.4" fill="#ff8a1f"/><circle cx="55" cy="55" r="4.4" fill="#ff8a1f"/><circle cx="15" cy="55" r="4.4" fill="#ff8a1f"/><circle cx="15" cy="15" r="4.4" fill="#ff8a1f"/><circle cx="55" cy="45" r="4.4" fill="#ff8a1f"/><circle cx="55" cy="15" r="4.4" fill="#ff8a1f"/><circle cx="45" cy="25" r="4.4" fill="#ff8a1f"/><circle cx="15" cy="45" r="4.4" fill="#ff8a1f"/><circle cx="35" cy="35" r="4.4" fill="#ff8a1f"/><circle cx="25" cy="25" r="4.4" fill="#ff8a1f"/><circle cx="55" cy="35" r="4.4" fill="#ff8a1f"/><circle cx="15" cy="35" r="4.4" fill="#ff8a1f"/><circle cx="55" cy="25" r="4.4" fill="#ff8a1f"/></g></g></g></svg>'
+exitbutton = """<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><link rel="icon" type="image/svg+xml" href="/system/favicon.svg?v=4"><style>body{background:#e9e9e9;color:#121212;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;margin:0}a.xbtn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:10px;background:linear-gradient(135deg,#e03c3c,#ff6060);color:#fff;font-weight:700;font-size:.95rem;text-decoration:none;box-shadow:0 2px 14px rgba(224,60,60,.35)}.lbl{color:#6b6b6b;font-size:.75rem;text-transform:uppercase;letter-spacing:1.5px}</style></head><body><p class="lbl">App Running</p><a class="xbtn" href="/exit">&#x2715; Exit App</a>"""
 backbutton = """<a class="back-btn" href="../">&#8592; Back</a>"""
 bootloaderbutton = """<button class="btn btn-danger" onclick="if(confirm('Enter bootloader mode?'))fetch('/bootloader',{method:'POST'})">&#x26A1; Bootloader</button>"""
-unlock = """<button type="button" class="btn btn-full btn-warning" onclick="fetch('/system/settings?unlock=true', {method: 'POST'})">&#x1F513; Unlock</button>"""
+unlock = """<button type="button" class="btn btn-full btn-warning" onclick="fetch('/system/settings?unlock=true', {method: 'POST'})">""" + icon("unlock") + """Unlock disk</button>"""
 # -- LED on/off toggle ---------------------------------------------------------
-_led_off = False
+# The state lives in load_settings so clearscreen(), the file manager and apps can
+# respect it. An app that switches its own screen (departures redraws and would
+# light it again) registers load_settings.led_hook and does the switching itself.
+def _led_is_off():
+    hook = load_settings.led_hook
+    if hook:
+        try: return bool(hook(False))
+        except Exception as e: print("led_hook:", e)
+    return load_settings.led_off
 
 def _led_toggle():
-    global _led_off
-    _led_off = not _led_off
-    display.root_group.hidden = _led_off
-    refresh()
-    return _led_off
+    hook = load_settings.led_hook
+    if hook:
+        try: return bool(hook(True))
+        except Exception as e: print("led_hook:", e)
+    load_settings.led_off = not load_settings.led_off
+    load_screen.display.root_group.hidden = load_settings.led_off
+    load_screen.display.refresh()
+    return load_settings.led_off
 
 def _get_installed_apps():
-    apps = []
-    for app in os.listdir("/"):
-        if app == "LICENSE": continue
-        if not "." in app:
-            try:
-                if not "__init__.py" in os.listdir("/" + app): continue
-            except: continue
-            apps.append(app)
-    return apps
+    return load_settings.installed_apps()
 
 def _app_ver(path):
     try:
@@ -49,7 +59,7 @@ def _app_ver_data(path):
     try:
         for f in os.listdir(path):
             if f[0] == "v" and f[1:2].isdigit():
-                with open(path + "/" + f) as fh:
+                with open((path if path.endswith("/") else path + "/") + f) as fh:
                     return json.loads(fh.read())
     except: pass
     return {}
@@ -69,25 +79,102 @@ def _dir_size(path):
     except: pass
     return total
 
-def _fmt_size(b):
-    if b < 1024: return str(b) + " B"
-    elif b < 1024*1024: return str(b // 1024) + " KB"
-    else: return "{:.1f} MB".format(b / (1024*1024))
 
-def _free_space():
-    s = os.statvfs("/")
-    return s[0] * s[3]  # block size * free blocks
-
-def _total_space():
-    s = os.statvfs("/")
-    return s[0] * s[2]  # block size * total blocks
+# Icon buttons on the Apps page: the icon alone on a computer (the word shows on hover), the icon
+# and the word on a phone, which has no hover (CSS .ibtn in system_css.py).
+# (the icons themselves: web_components.ICONS)
+def _ibtn_inner(label):
+    return icon(label.lower().replace(" ", "_")) + '<span class="ib-t">' + label.replace("Run online", "Online") + '</span>'
+def _ibtn_attrs(label):
+    return ' title="' + label + '" aria-label="' + label + '" data-tip="' + label + '"'
 
 def _run_button_html(app):
-    return """<button class="btn btn-sm" onclick="run"""+app+"""()">&#9654; Run</button>
+    # (when another app is running it is closed first: only the start page takes "run")
+    return '<button class="btn btn-sm ibtn"' + _ibtn_attrs("Run") + ' onclick="run' + app + '()">' + _ibtn_inner("Run") + """</button>
 <script>function run"""+app+"""() {
-    fetch("/?run="""+app+"""", { method: "GET" }).then(() => {
+    function go(){fetch("/?run="""+app+"""", { method: "GET" }).then(() => {
         setTimeout(() => { window.location.href = "/"; }, 10);
-    });}</script>"""
+    });}
+    if(window._whenHome)_whenHome(go,go);else go();}</script>"""
+
+_ONLINE_INIT = """# Runs online: the app's files are fetched from the repository and run from RAM (nothing is installed).
+from __main__ import *
+ampule.routes.clear()
+import gc, io
+_name = "APPNAME"
+_base = BASEURL
+_names = FILELIST
+_files = {}
+for _n in _names:
+    _r = requests.get(_base + _name + "/" + _n, timeout=10)
+    if _r.status_code != 200:
+        _status = _r.status_code
+        _r.close()
+        raise OSError("download failed: " + _n + " (http " + str(_status) + ")")
+    _files[_n] = _r.content
+    _r.close()
+gc.collect()
+_real_open = open
+def _open(path, mode="r", *a, **k):
+    # reads of the app's own files come from RAM; other files (its settings) go to the folder
+    _p = path[2:] if path.startswith("./") else path
+    if _p in _files and not ("w" in mode or "a" in mode or "+" in mode or "x" in mode):
+        if "b" in mode: return io.BytesIO(_files[_p])
+        return io.StringIO(_files[_p].decode("utf-8"))
+    return _real_open(path, mode, *a, **k)
+_ns = {"__name__": "online_" + _name, "open": _open}
+# The app's own __init__.py runs as it does when installed (main.py imports it): it may set the display's
+# bit depth before code.py loads, and restore it after. Its "import code" loads code.py from RAM, into _ns.
+_ran = []
+def _load_code():
+    _ran.append(True)
+    exec(compile(_files["code.py"].decode("utf-8"), _name + "/code.py", "exec"), _ns)
+_ns["_load_code"] = _load_code
+_init = _files["__init__.py"].decode("utf-8").replace("\\r", "").replace("import code\\n", "_load_code()\\n", 1) if "__init__.py" in _files else ""
+if _init: exec(compile(_init, _name + "/__init__.py", "exec"), _ns)
+if not _ran: _load_code()
+"""
+
+def _can_run_online(app):
+    # An app with helper modules (any .py besides code.py) cannot run from RAM: a sibling module
+    # cannot be imported there on this firmware. Such an app is only offered for install.
+    names = (installer.get_updates() or {}).get(app, [])
+    return not any(f.endswith(".py") and f not in ("code.py", "__init__.py") for f in names)
+
+def _make_online_app(app):
+    # "Run online": a folder with a stub __init__.py. The stub fetches the app's files when it starts.
+    # An installed app (its own __init__.py, not a stub) is never overwritten.
+    if not app or "/" in app or "." in app or app.startswith("lib"): return
+    if not _can_run_online(app):
+        load_settings.notify(app + " has helper files: install it instead", "error")
+        return
+    names = list((installer.get_updates() or {}).get(app, []))   # with __init__.py: the stub runs it, see _ONLINE_INIT
+    if "code.py" not in names:
+        load_settings.notify(app + " is not in the repository", "error")
+        return
+    stub = _ONLINE_INIT.replace("APPNAME", app).replace("BASEURL", repr(installer.apps_base())).replace("FILELIST", repr(names))
+    _dir = load_settings.app_dir(app)
+    load_settings.make_dirs(_dir)
+    try:
+        with open(_dir + "/__init__.py") as f: old = f.read()
+    except OSError:
+        old = None
+    # only a stub (made here before) is rewritten; an installed app's __init__.py is left alone
+    if old is not None and (old == stub or not old.startswith("# Runs online:")): return
+    with open(_dir + "/__init__.py", "w") as f:
+        f.write(stub)
+
+def _online_button_html(app):
+    # A play button next to Install: runs the app without installing it (see _make_online_app).
+    # Outlined, with a cloud: it is not the same as Run (the app is fetched, not installed).
+    return '<button class="btn btn-sm btn-ghost ibtn" style="flex-shrink:0;margin-left:8px"' + _ibtn_attrs("Run online") + ' onclick="runonline' + app + '()">' + _ibtn_inner("Run online") + """</button>
+<script>function runonline"""+app+"""() {
+    function go(){fetch("/?online="""+app+"""", { method: "POST" }).then(() => {
+        fetch("/?run="""+app+"""", { method: "GET" }).then(() => {
+            setTimeout(() => { window.location.href = "/"; }, 10);
+        });
+    });}
+    if(window._whenHome)_whenHome(go,go);else go();}</script>"""
 
 def textbox(settings):
     """Builds settings fields as (main_html, app_html, adv_html) -- one
@@ -96,7 +183,9 @@ def textbox(settings):
         "width": {"min": 64, "max": 640, "step": 64},
         "height": {"min": 32, "max": 320, "step": 32},
     }
-    hidden_keys = {"ai_provider", "ai_key", "ai_model", "repository_file"}
+    hidden_keys = {"ai_provider", "ai_key", "ai_model", "repository_file", "dark_mode", "keep_setup_network"}
+    # These settings the page explains, so they are not built in the loop below.
+    explained = {"ble_setup", "enable_button"}
     # ssid/password/wifi_power/channel live in their own WiFi card
     # (wlan.config_card()) and rotation in the Quick Actions card
     # (_quick_actions_card()) -- none of them belong in this generic form.
@@ -112,6 +201,7 @@ def textbox(settings):
         if setting in hidden_keys: continue
         if setting in config_card_keys: continue
         if setting == "rotation": continue
+        if setting in explained: continue
         print("Setting: ", setting)
         val = settings[setting]
         is_adv = setting in advanced_keys
@@ -150,16 +240,14 @@ def textbox(settings):
         elif setting == "color_correct":
             _on = str(val).lower() not in ("false", "0", "", "none")
             chunk = '<label>Color correct</label>' + checkbox("color_correct", _on, "Swap G/B LED pins", onchange="fetch('/system/color_correct?v='+this.checked,{method:'POST'})")
-        elif setting == "enable_button":
-            _on = str(val).lower() not in ("false", "0", "", "none")
-            chunk = '<label>Enable button</label>' + checkbox("enable_button", _on, "Enable button", name="enable_button", zero_fallback=True)
         else:
             chunk = f"""<label for="{setting}">{setting}</label>
 <input type="text" id="{setting}" name="{setting}" placeholder="{str(val)}">"""
         if is_adv:
             adv_items[setting] = chunk
         elif setting in ("autostart", "screensaver"):
-            app_group.append(chunk)
+            # Autostart first, then the screensaver (the settings have no fixed order on the board).
+            app_group.insert(0 if setting == "autostart" else len(app_group), chunk)
         else:
             main_html += chunk
     app_html = "".join(app_group)
@@ -167,10 +255,35 @@ def textbox(settings):
         _cv = settings.get("color_correct", False)
         _on = str(_cv).lower() not in ("false", "0", "", "none")
         adv_items["color_correct"] = '<label>Color correct</label>' + checkbox("color_correct", _on, "Swap G/B LED pins", onchange="fetch('/system/color_correct?v='+this.checked,{method:'POST'})")
-    if "enable_button" not in adv_items:
-        _eb = settings.get("enable_button", 1)
-        _on = str(_eb).lower() not in ("false", "0", "", "none")
-        adv_items["enable_button"] = '<label>Enable button</label>' + checkbox("enable_button", _on, "Enable button", name="enable_button", zero_fallback=True)
+    _eb = settings.get("enable_button", 1)
+    _on = str(_eb).lower() not in ("false", "0", "", "none")
+    adv_items["enable_button"] = ('<label>Button on the device</label>'
+        + checkbox("enable_button", _on, "Use the button", name="enable_button", zero_fallback=True,
+                   onchange="document.getElementById('eb_warn').style.display=this.checked?'none':'block'")
+        + '<div class="field-help">The button on the board switches the display off and on, changes mode in some apps '
+          'and opens WiFi setup. Turn it off where people can reach the board, for example in a shop or a waiting room, '
+          'so nobody switches it off or changes it by accident.</div>'
+        + '<div class="field-warn" id="eb_warn"' + ('' if not _on else ' style="display:none"') + '>'
+          'With the button off, pressing or holding it does nothing in any app or on the start screen. The display can then '
+          'only be controlled from this web page, so keep the address of the board at hand. (Holding it while the board '
+          'powers on still unlocks the drive for USB.)</div>')
+    # Bluetooth setup (lib/ble_setup.py): always on while the board has no WiFi; this keeps it on afterwards too.
+    _bl = str(settings.get("ble_setup", 0)).lower() not in ("false", "0", "", "none")
+    main_html += ('<label>Bluetooth setup</label>'
+        + checkbox("ble_setup", _bl, "Keep Bluetooth setup on", name="ble_setup", zero_fallback=True)
+        + '<div class="field-help">With Bluetooth setup a phone or computer can give the board a WiFi network over Bluetooth, '
+          'from matrixbox.app/bt, without joining the board\'s own setup network. It is always on while the board has no WiFi. '
+          'Turn this on to keep it available on the start screen after the board is connected, for example to move it to '
+          'another network later. It is never on while an app runs.</div>')
+    # The board's own setup network: switches at once (lib/wlan.py, /system/wifi/ap_toggle).
+    _ks = str(settings.get("keep_setup_network", 1)).lower() not in ("false", "0", "", "none")
+    main_html += ('<label>Setup network</label>'
+        + checkbox("ap_chk", _ks, "Keep setup network on",
+                   onchange="var c=this;fetch('/system/wifi/ap_toggle',{redirect:'manual'}).catch(function(){c.checked=!c.checked})")
+        + '<div class="field-help">The board has its own WiFi network for setup: join it and browse to 192.168.4.1. '
+          'It is always on while the board has no WiFi. Turn this on to keep it on after the board has joined your WiFi, '
+          'so you can still reach the board there if your network changes. Turn it off to keep the WiFi around the board '
+          'tidy and the setup network out of sight. This switches at once.</div>')
     hardware_html = "".join(adv_items[k] for k in hardware_order if k in adv_items)
     other_html = "".join(adv_items[k] for k in other_advanced_order if k in adv_items)
     adv_html = hardware_html + other_html
@@ -181,398 +294,149 @@ def textbox(settings):
             "&mdash; only change these if you know what you're doing.</div>") + adv_html
     return main_html, app_html, adv_html
 
-def _draw_progress(current, total, filename, error=False, label="installing"):
-    from load_screen import window, pset, font_mini
-    w = display.width
-    h = display.height
-
-    # Draw filename on line 1 first (line=1 does NOT auto-refresh)
-    name = filename.split("/")[-1]
-    pprint(name, 1, color="yellow" if not error else "red", _refresh=False)
-    # Draw progress bar (no refresh yet)
-    bar_h = 4
-    bar_y = h - bar_h - 9
-    bar_x = 1
-    bar_w = w - 2
-    for px in range(bar_x, bar_x + bar_w):
-        pset(px, bar_y, 5)
-        pset(px, bar_y + bar_h, 5)
-    for py in range(bar_y, bar_y + bar_h + 1):
-        pset(bar_x, py, 5)
-        pset(bar_x + bar_w - 1, py, 5)
-    fill_w = int((bar_w - 2) * current / max(total, 1))
-    for px in range(bar_x + 1, bar_x + 1 + fill_w):
-        for py in range(bar_y + 1, bar_y + bar_h):
-            pset(px, py, 7)
-    # Draw label on line 0 LAST (line=0 auto-refreshes, showing complete frame)
-    pprint(label + " " + str(current) + "/" + str(total), 0, _clearscreen=False)
-
-def _bootstrapper_urls(app):
-    """Returns (raw_url, file_list) if app/__init__.py has a # Bootstraps comment."""
-    try:
-        raw = api = None
-        # Try local file first (reinstall), fall back to main repo (first install)
-        content = None
-        try:
-            with open("/" + app + "/__init__.py") as f:
-                content = f.read()
-        except:
-            r = requests.get(settings["repository_url"] + "apps/" + app + "/__init__.py", timeout=5)
-            if r.status_code == 200:
-                content = r.text
-            r.close()
-        if not content or not content.lstrip().startswith("# Bootstraps"):
-            return None, None
-        for line in content.split("\n"):
-            line = line.strip()
-            if line.startswith("_RAW"): raw = line.split('"')[1]
-            elif line.startswith("_API"): api = line.split('"')[1]
-        if not (raw and api): return None, None
-        r = requests.get(api, headers={"User-Agent": "MatrixBOX"}, timeout=10)
-        files = [i["path"] for i in json.loads(r.text)["tree"] if i["type"] == "blob"]
-        r.close()
-        return raw, files
-    except: return None, None
-
-def install_app(app):
-    if app == "system": app = "/"
-    _ext_raw, _ext_files = _bootstrapper_urls(app) if app != "/" else (None, None)
-    print("Install: ", app)
-    applist = load_settings.latest_available_apps
-    _files = _ext_files if _ext_files is not None else applist.get(app, [])
-    no_of_files = len(_files)
-    print("Applist: ", applist, " Files: ", no_of_files)
-    os.chdir("/")
-    if app != "/":
-        try: os.mkdir(app)
-        except: pass
-        try: os.chdir(app)
-        except: pass
-    error_color = "green"
-    from load_screen import window
-    try:
-        try: microcontroller.cpu.frequency = 240000000
-        except: pass
-        clearscreen(False)
-        # Pass 1: download all files, verify each returns 200
-        downloads = []
-        window.fill(0)
-        for x, file in enumerate(_files):
-            if "/" in file:
-                parts = file.split("/")[:-1]
-                path = ""
-                for part in parts:
-                    path = path + "/" + part if path else part
-                    try: os.mkdir(path)
-                    except: pass
-            print("File: ", file)
-            _draw_progress(x, no_of_files, file)
-            _url = (_ext_raw + file) if _ext_raw else (settings["repository_url"] + ("apps/" + app + "/" if app != "/" else "") + file)
-            resp = requests.get(_url)
-            print(resp.status_code)
-            if resp.status_code != 200:
-                _draw_progress(x + 1, no_of_files, file, True)
-                try: resp.close()
-                except: pass
-                pprint("http " + str(resp.status_code), color="red", line=-1, _refresh=True)
-                return
-            if file.rsplit(".", 1)[-1] in ("mpy", "gif", "bmp", "png", "jpg", "bin", "raw"):
-                downloads.append((file, bytearray(resp.content), "wb"))
-            else:
-                downloads.append((file, resp.text, "w"))
-            _draw_progress(x + 1, no_of_files, file)
-        # Pass 2: all downloads OK, write to disk
-        window.fill(0)
-        display.refresh()
-        for fname, data, mode in downloads:
-            try:
-                with open(str(fname), mode) as f: f.write(data)
-            except:
-                error_color = "red"
-        downloads = None
-        #gc.collect()
-    finally:
-        try: microcontroller.cpu.frequency = 180000000
-        except: pass
-        os.chdir("/")
-        # Update cached version: local now matches remote
-        try:
-            r_vers = getattr(load_settings, 'remote_versions', {})
-            if app == "/":
-                r_ver = r_vers.get("/", "")
-                if r_ver:
-                    for _vdir in ("lib", "/"):
-                        try:
-                            for f in os.listdir(_vdir):
-                                if f[0] == "v" and f[1:2].isdigit() and f[1:] != r_ver:
-                                    try: os.remove((_vdir if _vdir == "/" else _vdir + "/") + f)
-                                    except: pass
-                        except: pass
-            else:
-                r_ver = r_vers.get(app, "")
-                if r_ver:
-                    for f in os.listdir(app):
-                        if f[0] == "v" and f[1:2].isdigit() and f[1:] != r_ver:
-                            try: os.remove(app + "/" + f)
-                            except: pass
-        except: pass
-        window.fill(0)
-        pprint("Done.", 1, _clearscreen=True)
-        if _ext_raw:
-            try:
-                with open("/" + app + "/.installed", "w") as f: f.write("")
-            except: pass
-        if app == "/":
-            try:
-                with open("reboot_required", "w") as f: f.write("")
-            except OSError: pass
-        __main__.show_logo()
-        
 
 
-def _repo_api_base():
-    """Derive GitHub API repo path from repository_url.
-    e.g. 'https://raw.githubusercontent.com/matrixbox/matrixbox/refs/heads/main/'
-    -> owner='matrixbox', repo='matrixbox'
-    """
-    url = settings["repository_url"]
-    parts = url.replace("https://", "").split("/")
-    return parts[1], parts[2]
+def _ver_changes(data, ver):
+    """[(version, [changes])] of every version up to `ver`, newest first."""
+    try: hi = float(ver)
+    except ValueError: hi = None
+    found = []
+    for k in data:
+        if k[:1] == "v" and isinstance(data[k], list) and data[k]:
+            try: f = float(k[1:])
+            except ValueError: continue
+            if hi is None or f <= hi: found.append((f, k))
+    found.sort()
+    return [(k[1:], data[k]) for f, k in reversed(found)]
 
-_cached_apps = None
-
-def get_updates(force=False):
-    global _cached_apps
-    if _cached_apps is not None and not force:
-        return _cached_apps
-    print(settings)
-    try:
-        owner, repo = _repo_api_base()
-        url = f"https://api.github.com/repos/{owner}/{repo}/git/trees/main?recursive=1"
-        resp = requests.get(url, headers={"User-Agent": "MatrixBox"}, timeout=10)
-        tree = json.loads(resp.text)["tree"]
-        resp.close()
-        apps = {}
-        root_files = []
-        for item in tree:
-            if item["type"] != "blob": continue
-            path = item["path"]
-            parts = path.split("/")
-            if len(parts) == 1:
-                root_files.append(parts[0])
-                continue
-            if parts[0] == "apps" and len(parts) > 2:
-                dirname = parts[1]
-                filename = "/".join(parts[2:])
-            elif parts[0] == "lib":
-                dirname = parts[0]
-                filename = "/".join(parts[1:])
-            else:
-                continue
-            if dirname not in apps: apps[dirname] = []
-            apps[dirname].append(filename)
-        # System = root files + lib folder
-        system_files = root_files[:]
-        if "lib" in apps:
-            for f in apps["lib"]:
-                system_files.append("lib/" + f)
-        apps["/"] = system_files
-        # Keep only dirs with __init__.py, "lib", or root "/"
-        apps = {k: v for k, v in apps.items() if k in ("/", "lib") or "__init__.py" in v}
-        # Extract remote versions from version files
-        _remote_vers = {}
-        for k, files in apps.items():
-            for f in files:
-                fn = f.split("/")[-1]
-                if fn[0:1] == "v" and fn[1:2].isdigit():
-                    _remote_vers[k] = fn[1:]
-                    break
-        load_settings.remote_versions = _remote_vers
-        _remote_ver_data = {}
-        for k, ver in _remote_vers.items():
-            if k in ("/", "lib"): continue
-            try:
-                vr = requests.get(settings["repository_url"] + "apps/" + k + "/v" + ver, headers={"User-Agent": "MatrixBox"}, timeout=5)
-                _remote_ver_data[k] = json.loads(vr.text)
-                vr.close()
-            except: pass
-        load_settings.remote_ver_data = _remote_ver_data
-        _cached_apps = apps
-    except Exception as e:
-        print("get_updates error:", e)
-        apps = _cached_apps if _cached_apps else {}
-    return apps
-
-def _ver_detail_html(data, ver):
+def _ver_detail_html(data, ver, since=""):
     html = ""
     desc = data.get("description", "")
     if desc:
         html += '<div style="font-size:.75rem;color:var(--muted);margin-top:3px">' + desc + '</div>'
-    changes = data.get("v" + ver, [])
-    if changes:
-        lines = "v" + ver + ":<br>" + "<br>".join(["-" + c for c in changes])
-        html += '<div style="font-size:.71rem;color:#888;margin-top:4px;line-height:1.6">' + lines + '</div>'
+    versions = _ver_changes(data, ver)
+    notes = ["<div class=\"ver-notes\"><span class=\"ver-label\">v" + _v + "</span><ul>" + "".join(["<li>" + c + "</li>" for c in changes]) + "</ul></div>"
+             for _v, changes in versions]
+    # Shown: every version an update waiting brings (newer than `since`), else only the newest.
+    # The older ones fold away so a long history stays short.
+    shown = 1
+    if since:
+        try: shown = max(1, len([1 for _v, _c in versions if float(_v) > float(since)]))
+        except ValueError: pass
+    html += "".join(notes[:shown])
+    folded = len(notes) - shown
+    if folded > 0:
+        label = "1 earlier version" if folded == 1 else str(folded) + " earlier versions"
+        html += ('<details class="ver-more"><summary><span class="caret">&#x25BE;</span>' + label + '</summary>'
+                 + "".join(notes[shown:]) + '</details>')
     return html
+
+def _app_icon_html(vd):
+    """Renders an app's icon as emoji, base64 raster image, or inline SVG --
+    shared by list_available_apps() (first-party) and _f_third_party() (3rd
+    party), which both receive the same {emoji, icon} metadata shape."""
+    return ''   # the Apps list shows names only (3 Dec 2026); the code below is kept for when icons return
+    emoji = vd.get('emoji', '')
+    if emoji:
+        return f'<span style="font-size:.95rem;margin-right:5px;flex-shrink:0">{emoji}</span>'
+    icon = vd.get('icon', 0)
+    if not (isinstance(icon, str) and icon):
+        return ''
+    if icon[:1] == '<':
+        return ('<div style="width:20px;height:20px;flex-shrink:0;margin-right:6px;border-radius:4px;overflow:hidden">'
+                + icon.replace('<svg ', '<svg width="100%" height="100%" ', 1) + '</div>')
+    mime = 'image/jpeg' if icon[:4] == '/9j/' else 'image/png'
+    return ('<img src="data:' + mime + ';base64,' + icon
+            + '" width="20" height="20" style="width:20px;height:20px;border-radius:4px;'
+              'object-fit:cover;flex-shrink:0;margin-right:6px;vertical-align:middle">')
+
+def _app_row(dir, remote_vers):
+    # One row of the Apps page: an installed app (version, Update or Reinstall, delete) or one only in the store.
+    r_ver = remote_vers.get(dir, "")
+    if load_settings.is_installed(dir):
+        _path = load_settings.app_dir(dir)
+        sz = _fmt_size(_dir_size(_path))
+        l_ver = _app_ver(_path)
+        ver_info = 'v' + l_ver if l_ver else sz
+        if r_ver and l_ver and r_ver != l_ver:
+            ver_info += ' &#x2192; v' + r_ver
+            upd_btn = '<button class="btn btn-sm ibtn btn-update"' + _ibtn_attrs("Update") + ' onclick="install'+dir+'(event)">' + _ibtn_inner("Update") + '</button>'
+        else:
+            upd_btn = '<button class="btn btn-sm btn-warning ibtn"' + _ibtn_attrs("Reinstall") + ' onclick="install'+dir+'(event)">' + _ibtn_inner("Reinstall") + '</button>'
+        _vd = getattr(load_settings, 'remote_ver_data', {}).get(dir, {}) or _app_ver_data(_path)
+        # an update is waiting: show what the new version brings (every version after the installed one)
+        _upd = bool(r_ver and l_ver and r_ver != l_ver)
+        _show, _since = (r_ver, l_ver) if _upd else (l_ver or r_ver, "")
+        _vdh = _ver_detail_html(_vd, _show, _since)
+        _vn = f'v{l_ver}' if l_ver else ''
+        _vn_span = f'<span style="font-size:.75rem;color:var(--accent);font-weight:600;margin-left:6px">{_vn}</span>' if _vn else ''
+        _upd_note = f'<div style="font-size:.7rem;color:var(--accent);margin-top:1px">&#x2192; v{r_ver} available</div>' if (r_ver and l_ver and r_ver != l_ver) else ''
+        _icon_html = '<span id="ic-' + dir + '" style="display:contents">' + _app_icon_html(_vd) + '</span>'
+        _vrow = f'<div><span class="download-name">{dir}</span>{_vn_span}</div><div style="font-size:.7rem;color:var(--muted);margin-top:1px">{sz}</div>{_upd_note}'
+        return f'<div class="download-item" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:flex-start;justify-content:space-between"><div style="display:flex;min-width:0;flex:1">{_icon_html}<div style="min-width:0">{_vrow}</div></div><div style="display:flex;gap:6px;flex-shrink:0;margin-left:8px">' + _run_button_html(dir) + upd_btn + """<button class="btn btn-sm" style="background:#000;color:#fff;padding:7px 9px;box-shadow:none" onclick="if(confirm('Delete """+dir+"""?'))del"""+dir+"""(event)">&#x2715;</button>
+<script>function install"""+dir+"""(e){_busyWait("/?install="""+dir+"""",e.currentTarget)}
+function del"""+dir+"""(e){_busyWait("/?delete="""+dir+"""",e.currentTarget)}</script></div></div>""" + '<div id="dt-' + dir + '" data-ver="' + _show + '" data-from="' + _since + '">' + _vdh + '</div></div>'
+    else:
+        _vd = getattr(load_settings, 'remote_ver_data', {}).get(dir, {})
+        _vdh = _ver_detail_html(_vd, r_ver)
+        _vn_span = f'<span style="font-size:.75rem;color:var(--accent);font-weight:600;margin-left:6px">v{r_ver}</span>' if r_ver else ''
+        _icon_html = '<span id="ic-' + dir + '" style="display:contents">' + _app_icon_html(_vd) + '</span>'
+        _vrow = f'<div><span class="download-name not-installed">{dir}</span>{_vn_span}</div>'
+        return f'<div class="download-item" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:flex-start;justify-content:space-between"><div style="display:flex;min-width:0;flex:1">{_icon_html}<div style="min-width:0">{_vrow}</div></div>' + (_online_button_html(dir) if _can_run_online(dir) else "") + '<button class="btn btn-sm btn-success ibtn" style="flex-shrink:0;margin-left:8px"' + _ibtn_attrs("Install") + ' onclick="install' + dir + '(event)">' + _ibtn_inner("Install") + """</button>
+<script>function install"""+dir+"""(e){_busyWait("/?install="""+dir+"""",e.currentTarget)}</script></div>""" + '<div id="dt-' + dir + '" data-ver="' + r_ver + '">' + _vdh + '</div></div>'
+
 
 def list_available_apps(apps):
     print("Apps: ", apps)
-    load_settings.latest_available_apps = apps
+    load_settings.latest_available_apps = apps if apps is not None else {}
+    if apps is None:
+        return """<div style="text-align:center;padding:16px">
+<p style="color:#ff7777;margin-bottom:12px">Store loading failed. Check your connection and try again.</p>
+<button class="btn btn-sm btn-warning" onclick="_loadStore(true)">Try again</button>
+</div>"""
     remote_vers = getattr(load_settings, 'remote_versions', {})
     sys_l = _app_ver("lib") or _app_ver("/")
     sys_r = remote_vers.get("/", "")
     sys_ver = 'v' + sys_l if sys_l else 'system'
-    if sys_r and sys_l and sys_r != sys_l:
+    _sys_update = bool(sys_r and sys_l and sys_r != sys_l)
+    if _sys_update:
         sys_ver += ' &#x2192; v' + sys_r
-        sys_btn = '<button class="btn btn-sm" style="background:linear-gradient(135deg,#00c85d,#00e676);color:#000;border:2px solid #f0c800" onclick="installsystem(event)">&#x21BB; Update</button>'
+        sys_btn = '<button class="btn btn-sm ibtn btn-update"' + _ibtn_attrs("Update") + ' onclick="installsystem(event)">' + _ibtn_inner("Update") + '</button>'
     else:
-        sys_btn = '<button class="btn btn-sm btn-warning" onclick="installsystem(event)">&#x21BB; Reinstall</button>'
-    applist = '<div class="download-item"><div><span class="download-name">&#x1F4E6; System</span><div style="font-size:.7rem;color:#f0c800;margin-top:2px">' + sys_ver + '</div></div>' + sys_btn + """\n    <script>function _busyWait(url,btn){
-    var old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span style="display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .6s linear infinite"></span>';
-    var w=document.createElement('div');w.className='busy-warn';w.textContent='\u26A0 Writing to disk \u2014 do not turn off!';document.body.appendChild(w);
-    fetch(url,{method:"POST"}).then(function(){w.remove();nav('/f/download')}).catch(function(){w.remove();btn.innerHTML=old;btn.disabled=false});}
-    function installsystem(e){_busyWait("/?install=system",e.currentTarget)}</script></div>"""
+        sys_btn = '<button class="btn btn-sm btn-warning ibtn"' + _ibtn_attrs("Reinstall") + ' onclick="installsystem(event)">' + _ibtn_inner("Reinstall") + '</button>'
+    # What is new, under the row, as for the apps: with an update waiting the changes of every
+    # version after the installed one, otherwise those of the installed version. The notes are
+    # in the system's version file (v1.xxx in the top folder), fetched by the page like an app's.
+    _rvd = getattr(load_settings, 'remote_ver_data', {})
+    _sys_show = sys_r if _sys_update else (sys_l or sys_r)
+    _sys_since = sys_l if _sys_update else ""
+    _sys_vd = _rvd.get("system", {}) or _app_ver_data("/")
+    applist = ('<div class="download-item" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:flex-start;justify-content:space-between">'
+               + '<div><span id="ic-system" style="display:contents"></span><span class="download-name">System</span><div style="font-size:.7rem;color:var(--accent);margin-top:2px">' + sys_ver + '</div></div>'
+               + '<div style="flex-shrink:0;margin-left:8px">' + sys_btn + '</div>'
+               + """<script>function installsystem(e){_busyWait("/?install=system",e.currentTarget)}</script></div>"""
+               + '<div id="dt-system" data-ver="' + _sys_show + '" data-from="' + _sys_since + '">' + _ver_detail_html(_sys_vd, _sys_show, _sys_since) + '</div></div>')
 
+    pending = []
+    if sys_r and "system" not in _rvd: pending.append(["system", sys_r])
     for dir in apps:
         if dir == "/" or dir == "lib": continue
         r_ver = remote_vers.get(dir, "")
-        if dir in os.listdir() and "__init__.py" in os.listdir(dir):
-            sz = _fmt_size(_dir_size(dir))
-            l_ver = _app_ver(dir)
-            ver_info = 'v' + l_ver if l_ver else sz
-            if r_ver and l_ver and r_ver != l_ver:
-                ver_info += ' &#x2192; v' + r_ver
-                upd_btn = '<button class="btn btn-sm" style="background:linear-gradient(135deg,#00c85d,#00e676);color:#000;border:2px solid #f0c800" onclick="install'+dir+'(event)">&#x21BB; Update</button>'
-            else:
-                upd_btn = '<button class="btn btn-sm btn-warning" onclick="install'+dir+'(event)">&#x21BB; Reinstall</button>'
-            _vd = getattr(load_settings, 'remote_ver_data', {}).get(dir, {}) or _app_ver_data(dir)
-            _vdh = _ver_detail_html(_vd, l_ver or r_ver)
-            _vn = f'v{l_ver}' if l_ver else ''
-            _vn_span = f'<span style="font-size:.75rem;color:#f0c800;font-weight:600;margin-left:6px">{_vn}</span>' if _vn else ''
-            _upd_note = f'<div style="font-size:.7rem;color:#f0c800;margin-top:1px">&#x2192; v{r_ver} available</div>' if (r_ver and l_ver and r_ver != l_ver) else ''
-            _emoji = _vd.get('emoji', '')
-            _icon = _vd.get('icon', 0)
-            _icon_html = (f'<span style="font-size:.95rem;margin-right:5px;flex-shrink:0">{_emoji}</span>') if _emoji else (('<img src="data:' + ('image/jpeg' if _icon[:4]=='/9j/' else 'image/png') + ';base64,' + _icon + '" width="20" height="20" style="width:20px;height:20px;border-radius:4px;object-fit:cover;flex-shrink:0;margin-right:6px;vertical-align:middle">') if _icon[:1] != '<' else ('<div style="width:20px;height:20px;flex-shrink:0;margin-right:6px;border-radius:4px;overflow:hidden">' + _icon.replace('<svg ', '<svg width="100%" height="100%" ', 1) + '</div>')) if (isinstance(_icon, str) and _icon) else ''
-            _vrow = f'<div><span style="font-size:.92rem;font-weight:700;color:#fff">{dir}</span>{_vn_span}</div><div style="font-size:.7rem;color:var(--muted);margin-top:1px">{sz}</div>{_upd_note}'
-            applist += f'<div class="download-item" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:flex-start;justify-content:space-between"><div style="display:flex;min-width:0;flex:1">{_icon_html}<div style="min-width:0">{_vrow}</div></div><div style="display:flex;gap:6px;flex-shrink:0;margin-left:8px">' + _run_button_html(dir) + upd_btn + """<button class="btn btn-sm" style="background:#ff4b4b;color:#fff;padding:7px 9px" onclick="if(confirm('Delete """+dir+"""?'))del"""+dir+"""(event)">&#x2715;</button>
-<script>function install"""+dir+"""(e){_busyWait("/?install="""+dir+"""",e.currentTarget)}
-function del"""+dir+"""(e){_busyWait("/?delete="""+dir+"""",e.currentTarget)}</script></div></div>""" + _vdh + '</div>'
-        else:
-            _vd = getattr(load_settings, 'remote_ver_data', {}).get(dir, {})
-            _vdh = _ver_detail_html(_vd, r_ver)
-            _vn_span = f'<span style="font-size:.75rem;color:#f0c800;font-weight:600;margin-left:6px">v{r_ver}</span>' if r_ver else ''
-            _emoji = _vd.get('emoji', '')
-            _icon = _vd.get('icon', 0)
-            _icon_html = (f'<span style="font-size:.95rem;margin-right:5px;flex-shrink:0">{_emoji}</span>') if _emoji else (('<img src="data:' + ('image/jpeg' if _icon[:4]=='/9j/' else 'image/png') + ';base64,' + _icon + '" width="20" height="20" style="width:20px;height:20px;border-radius:4px;object-fit:cover;flex-shrink:0;margin-right:6px;vertical-align:middle">') if _icon[:1] != '<' else ('<div style="width:20px;height:20px;flex-shrink:0;margin-right:6px;border-radius:4px;overflow:hidden">' + _icon.replace('<svg ', '<svg width="100%" height="100%" ', 1) + '</div>')) if (isinstance(_icon, str) and _icon) else ''
-            _vrow = f'<div><span style="font-size:.92rem;font-weight:400;color:var(--muted)">{dir}</span>{_vn_span}</div>'
-            applist += f'<div class="download-item" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:flex-start;justify-content:space-between"><div style="display:flex;min-width:0;flex:1">{_icon_html}<div style="min-width:0">{_vrow}</div></div>' + """<button class="btn btn-sm btn-success" style="flex-shrink:0;margin-left:8px" onclick="install"""+dir+"""(event)">&#x2B07; Install</button>
-<script>function install"""+dir+"""(e){_busyWait("/?install="""+dir+"""",e.currentTarget)}</script></div>""" + _vdh + '</div>'
+        if r_ver and dir not in _rvd: pending.append([dir, r_ver])
+
+    # Under System: the installed apps A-Z, then the apps that are not installed A-Z.
+    _here = load_settings.installed_apps()
+    def _installed(d):
+        return d in _here
+    _names = sorted([d for d in apps if d not in ("/", "lib")], key=lambda d: d.lower())
+    for dir in [d for d in _names if _installed(d)] + [d for d in _names if not _installed(d)]:
+        applist += _app_row(dir, remote_vers)
+    if pending:
+        # in front of the list, so the last app stays the last element and gets no divider line
+        applist = "<div id='sd-pending' hidden data-base='" + repo_base() + "' data-apps-base='" + apps_base() + "' data-apps='" + json.dumps(pending) + "'></div>" + applist
     return applist
 
 
-def css():
-    return """
-:root{--bg:#08080f;--surface:#111118;--surface2:#1c1c2a;--surface3:#26263a;--accent:#7c6fff;--accent2:#00d4ff;--text:#eeeef5;--muted:#7070a0;--border:rgba(120,120,255,.1);--r:10px;--r-lg:16px;--shadow:0 4px 24px rgba(0,0,0,.5)}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;padding-bottom:40px}
-.navbar{position:sticky;top:0;z-index:100;background:rgba(8,8,15,.85);border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;height:52px;gap:6px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.nav-brand{font-weight:800;font-size:.9rem;color:#fff;margin-right:6px;text-decoration:none;letter-spacing:-.2px;flex-shrink:0}
-.nav-sep{color:var(--muted);opacity:.5;margin-right:6px;font-size:.85rem;flex-shrink:0}
-.nav-title{font-weight:600;font-size:.9rem;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nav-link{color:var(--muted);text-decoration:none;font-size:.76rem;padding:5px 9px;border-radius:7px;transition:color .15s,background .15s;font-weight:500}
-.nav-link:hover{color:var(--text);background:var(--surface2)}
-.nav-spacer{flex:1}
-.nav-info{color:var(--muted);font-size:.68rem;letter-spacing:.2px;text-align:right;line-height:1.4;flex-shrink:0}
-.nav-info span{display:block}
-.nav-perf{color:var(--muted);font-size:.68rem;letter-spacing:.2px;line-height:1.4;min-height:32px;display:flex;flex-direction:column;justify-content:center;flex-shrink:0}
-.nav-perf-row{display:flex;gap:6px}
-.nav-perf-label{opacity:.6;min-width:30px}
-.sig{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:3px;margin:0 14px;height:32px;flex-shrink:0}
-.sig i{display:block;width:5px;height:5px;background:rgba(112,112,160,.3);border-radius:1px}
-.sig i.on{background:#00c853}
-.nav-x{color:var(--muted);font-size:1rem;font-weight:700;text-decoration:none;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border);background:none;cursor:pointer;transition:color .15s,border-color .15s,background .15s;margin-left:4px;flex-shrink:0}
-.nav-x:hover{color:#ff6060;border-color:rgba(255,96,96,.4);background:rgba(255,96,96,.08)}
-.nav-menu{position:relative;flex-shrink:0}
-.nav-menu-list{display:none;position:absolute;top:46px;right:0;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);min-width:170px;padding:6px;flex-direction:column;gap:2px;z-index:101}
-.nav-menu-list.open{display:flex}
-.nav-menu-item{color:var(--text);text-decoration:none;font-size:.8rem;padding:8px 10px;border-radius:7px;display:flex;align-items:center;gap:8px;background:none;border:none;width:100%;text-align:left;cursor:pointer;font-family:inherit}
-.nav-menu-item:hover{background:var(--surface3)}
-.nav-menu-item.led-off{color:#ff4040}
-.ro-badge{display:inline-block;color:#ff4b4b;font-size:.62rem;font-weight:800;letter-spacing:.8px;padding:2px 6px;border:1px solid rgba(255,75,75,.5);border-radius:5px;background:rgba(255,75,75,.1);margin-right:6px;vertical-align:middle;flex-shrink:0}
-.nav-menu-item.reboot-needed{animation:reboot-blink 1s ease-in-out infinite}
-.nav-icon{width:18px;height:18px;flex-shrink:0;display:block}
-.nav-menu-info{display:none;padding:6px 10px 10px;margin-bottom:4px;border-bottom:1px solid var(--border);color:var(--muted);font-size:.68rem;letter-spacing:.2px;line-height:1.6}
-.nav-menu-info>span{display:block}
-@media (max-width:480px){
-.nav-info,.nav-perf{display:none}
-.nav-menu-info{display:block}
-}
-.page{max-width:480px;margin:0 auto;padding:16px 14px}
-.logo{text-align:center;padding:26px 0 18px}
-.logo h1{font-size:1.8rem;font-weight:800;color:#fff;letter-spacing:-.5px}
-.logo p{color:var(--muted);font-size:.82rem;margin-top:6px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;margin-bottom:10px;box-shadow:var(--shadow)}
-.section-title{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.4px;font-weight:700;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
-.app-item,.download-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
-.app-item:last-child,.download-item:last-child{border-bottom:none}
-.app-name{font-size:.92rem;font-weight:500;text-transform:capitalize;color:var(--text)}
-.download-name{font-size:.92rem;font-weight:500;color:var(--text)}
-label{display:block;font-size:.67rem;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;margin:13px 0 5px;font-weight:600}
-input[type="text"],input[type="password"],select{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--r);padding:10px 12px;color:var(--text);font-size:.93rem;outline:none;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none}
-input[type="text"]:focus,input[type="password"]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,111,255,.15)}
-.pw-wrap{position:relative}
-.pw-wrap input[type="password"],.pw-wrap input[type="text"],.pw-wrap select{padding-right:38px}
-.pw-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1rem;line-height:1;padding:6px;color:var(--muted)}
-.pw-toggle.spinning{animation:spin-centered .6s linear infinite}
-@keyframes spin-centered{to{transform:translateY(-50%) rotate(360deg)}}
-select option{background:var(--surface2)}
-.range-wrap{display:flex;align-items:center;gap:10px;margin-top:5px}
-.range-wrap input[type="range"]{flex:1;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;background:var(--surface3);outline:none}
-.range-wrap input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#c8a800,#f5e040);cursor:pointer;border:2px solid var(--bg);box-shadow:0 2px 8px rgba(232,150,14,.4)}
-.range-val{min-width:34px;text-align:center;font-size:.85rem;font-weight:700;color:#f0c800;background:var(--surface2);padding:3px 7px;border-radius:7px}
-.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
-.toggle-row:last-child{border-bottom:none}
-.toggle-row label{margin:0}
-.toggle-row .toggle-label{font-size:.85rem;color:var(--text);text-transform:none;letter-spacing:0;font-weight:500;flex:1}
-.switch{position:relative;display:inline-block;width:42px;height:24px;flex-shrink:0}
-.switch input{opacity:0;width:0;height:0;position:absolute}
-.switch .slider{position:absolute;cursor:pointer;inset:0;background:var(--surface3);border-radius:24px;transition:.2s;border:1px solid var(--border)}
-.switch .slider:before{content:"";position:absolute;height:18px;width:18px;left:2px;top:2px;background:var(--muted);border-radius:50%;transition:.2s}
-.switch input:checked+.slider{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
-.switch input:checked+.slider:before{transform:translateX(18px);background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-details>summary{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--muted);font-size:.7rem;line-height:1.2;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;list-style:none;padding:4px 0}
-details>summary::-webkit-details-marker{display:none}
-details>summary .caret{display:inline-block;font-size:.6rem;transition:transform .15s}
-details[open]>summary{margin-bottom:8px;color:var(--text)}
-details[open]>summary .caret{transform:rotate(90deg)}
-.swatch-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
-.color-swatch{width:26px;height:26px;border-radius:7px;border:2px solid var(--border);cursor:pointer;transition:transform .1s,border-color .1s}
-.color-swatch:hover,.color-swatch.active{transform:scale(1.15);border-color:rgba(255,255,255,.6)}
-input[type="color"]{width:36px;height:36px;border:2px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;padding:2px;-webkit-appearance:none}
-input[type="color"]::-webkit-color-swatch-wrapper{padding:0;border-radius:5px}
-input[type="color"]::-webkit-color-swatch{border:none;border-radius:5px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 18px;border:none;border-radius:var(--r);font-size:.86rem;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s,box-shadow .15s;color:#111;background:linear-gradient(135deg,#c8a800,#f5e040);text-decoration:none;box-shadow:0 2px 12px rgba(200,168,0,.35)}
-.btn:hover{opacity:.88;transform:translateY(-1px);box-shadow:0 4px 16px rgba(124,111,255,.4)}
-.btn:active{transform:translateY(0);opacity:1;box-shadow:none}
-.btn-sm{padding:6px 12px;font-size:.8rem}
-.btn-full{width:100%;padding:12px;font-size:.93rem;margin-top:10px}
-.btn-danger{background:linear-gradient(135deg,#e03c3c,#ff6060);color:#fff;box-shadow:0 2px 12px rgba(224,60,60,.3)}
-.btn-success{background:linear-gradient(135deg,#00b050,#00e676);color:#000;box-shadow:0 2px 12px rgba(0,176,80,.3)}
-.btn-warning{background:linear-gradient(135deg,#c8a800,#f5e040);color:#111;box-shadow:0 2px 12px rgba(200,168,0,.35)}
-.btn-ghost{background:var(--surface2);border:1px solid var(--border);color:var(--text);box-shadow:none}
-.btn-ghost:hover{border-color:var(--accent);background:var(--surface3)}
-.seg{display:flex;background:var(--surface2);border-radius:var(--r);padding:3px;gap:2px;border:1px solid var(--border)}
-.seg button{flex:1;padding:6px 10px;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;background:none;color:var(--muted);transition:all .15s}
-.seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 2px 8px rgba(124,111,255,.3)}
-.action-row{display:flex;gap:8px;flex-wrap:wrap}.action-row-fill{flex-wrap:nowrap}.action-row-fill .btn{flex:1;min-width:0;padding-left:4px;padding-right:4px;justify-content:center;text-align:center}
-.back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:.83rem;padding:8px 13px;border-radius:var(--r);background:var(--surface);border:1px solid var(--border);margin-top:14px;transition:color .15s,border-color .15s}
-.back-btn:hover{color:var(--text);border-color:var(--accent)}
-.error-msg{color:#ff7070;font-size:.82rem;margin-top:10px;text-align:center}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes store-pulse{0%,100%{box-shadow:0 2px 12px rgba(0,176,80,.3),0 0 0 0 rgba(220,220,255,0)}60%{box-shadow:0 2px 12px rgba(0,176,80,.3),0 0 0 5px rgba(220,220,255,.22)}}
-@keyframes reboot-blink{0%,100%{color:#ff6060;border-color:rgba(255,96,96,.7);background:rgba(255,96,96,.15)}50%{color:var(--muted);border-color:var(--border);background:transparent}}
-.nav-x.reboot-needed{animation:reboot-blink 1s ease-in-out infinite}
-.busy-warn{position:fixed;top:52px;left:0;right:0;background:linear-gradient(90deg,#c8a800,#f5e040);color:#111;text-align:center;font-weight:700;font-size:.86rem;padding:10px;z-index:200;letter-spacing:.3px}
-"""
 
 def _rssi():
     try:
@@ -603,78 +467,200 @@ _NAV_ICON_PATHS = {
     "settings": '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
     "bulb": '<path d="M9 21h6"/><path d="M10 17h4"/><path d="M12 3a6 6 0 0 0-3.2 11.1c.7.5 1.2 1.3 1.2 2.2v.2h4v-.2c0-.9.5-1.7 1.2-2.2A6 6 0 0 0 12 3z"/>',
     "refresh": '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',
-    "x": '<path d="M18 6 6 18M6 6l12 12"/>',
     "terminal": '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
     "download": '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+    "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    "moon": '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+    "sparkle": '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>',
 }
 
 def _nav_icon(name):
     return f'<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_NAV_ICON_PATHS[name]}</svg>'
 
-def navbar(title=None, app=False):
+
+def _wifi_nav():
+    # WiFi menu in the navbar, on every page and app. Uses the same
+    # /system/wifi/* routes as the settings card (wlan.py), so it writes the
+    # shared settings. The picker starts with the stored network only; the
+    # rescan button scans on demand (scanning while connected can drop the AP).
+    import wlan
+    ssid = str(settings.get("ssid", ""))
+    return ('<details class="wifi-nav">'
+            '<summary title="WiFi" aria-label="WiFi">' + icon("wifi") + '</summary>'
+            '<div class="wifi-nav-panel">'
+            '<div class="wifi-nav-row"><label for="nav-ssid">Network</label>'
+            '<button type="button" class="wifi-nav-rescan" id="nav-rescan" title="Rescan for networks">&#x21bb;</button></div>'
+            '<select id="nav-ssid">' + wlan._current_options(ssid) + '</select>'
+            '<input type="text" id="nav-ssid-manual" placeholder="Network name" style="display:none">'
+            '<label for="nav-password">Password</label>'
+            '<input type="password" id="nav-password" placeholder="Enter password" autocomplete="off">'
+            '<button type="button" class="wifi-nav-connect" id="nav-connect">' + icon("wifi") + 'Connect</button>'
+            '</div>'
+            '<script>' + _WIFI_NAV_JS + '</script>'
+            '</details>')
+
+def _model():
+    # Which MatrixBOX model the display is set up as: XS, X, XL, 2X (or WxH for anything else).
+    try:
+        w, h = int(settings.get("width", 0)), int(settings.get("height", 0))
+        return {(64, 32): "XS", (128, 32): "X", (192, 32): "XL", (128, 64): "2X"}.get((w, h)) or f"{w}x{h}"
+    except Exception:
+        return ""
+
+def tab_title():
+    # The browser tab says the same on every page of the board: "MatrixBOX XS" and so on.
+    m = _model()
+    return "MatrixBOX " + m if m else "MatrixBOX"
+
+def _size_box():
+    # Which MatrixBOX model the display is set up as; a tap opens the system settings.
+    size = _model()
+    if not size:
+        return ""
+    return f'<a class="nav-size" href="/system/settings" title="Display size - open settings">{size}</a>'
+
+def navbar(title=None, app=False, page=False):
     # Shared navbar: logo always top-left (doubles as back/home), only the
-    # title and the menu's last item (Restart Device vs Exit App) vary.
+    # title and, in an app, the Exit button next to the menu vary.
     ip = str(wifi.radio.ipv4_address) if wifi.radio.ipv4_address else "OFFLINE"
     rssi = _rssi()
     perf = _perf()
     ro_badge = '<span class="ro-badge" title="Filesystem is read-only">READ-ONLY</span>' if storage.getmount("/").readonly else ""
-    led_item = f'<button class="nav-menu-item{" led-off" if _led_off else ""}" id="ledbtn" onclick="fetch(\'/system/led\',{{method:\'POST\'}}).then(function(r){{return r.json()}}).then(function(j){{var b=document.getElementById(\'ledbtn\');if(j.off){{b.classList.add(\'led-off\')}}else{{b.classList.remove(\'led-off\')}}}})">{_nav_icon("bulb")} LED</button>'
-    if app:
-        action_item = f'<a class="nav-menu-item" href="/exit">{_nav_icon("x")} Exit App</a>'
-        burger_cls = ""
+    led_item = f'<button class="nav-menu-item{" led-off" if _led_is_off() else ""}" id="ledbtn" onclick="fetch(\'/system/led\',{{method:\'POST\'}}).then(function(r){{return r.json()}}).then(function(j){{var b=document.getElementById(\'ledbtn\');if(j.off){{b.classList.add(\'led-off\')}}else{{b.classList.remove(\'led-off\')}}}})">{_nav_icon("bulb")} LED</button>'
+    try:
+        with open("/reboot_required"): _reboot_cls = " reboot-needed"
+    except OSError: _reboot_cls = ""
+    # /system/reset also answers while an app runs (an app only keeps the /system/ routes).
+    # (the page then waits for the board and reloads by itself, see _waitRestart below)
+    action_item = f'<button class="nav-menu-item{_reboot_cls}" onclick="if(confirm(\'Restart?\')){{var z=function(){{}};fetch(\'/system/reset\',{{method:\'POST\'}}).then(z,z);_waitRestart()}}">{_nav_icon("refresh")} Restart Device</button>'
+    burger_cls = _reboot_cls
+    # In an app the way out stays in sight on the sticky navbar, not tucked away in the menu:
+    # an "x" button at the right end. On a phone the bar is a little tighter and the WiFi
+    # button is only its icon, so everything fits.
+    # The x closes what is on screen and goes one step up:
+    #   a system page (Settings, File Manager, Terminal, Agent, Apps; page=True) -> "/", which is the
+    #     running app's own page, or the start page when no app runs
+    #   an app's own page -> stops the app and shows the start page
+    #   the start page -> no x
+    if page:
+        exit_btn = '<a class="nav-x nav-exit" href="/" title="Close" aria-label="Close">&times;</a>'
+    elif app:
+        exit_btn = '<a class="nav-x nav-exit" href="/exit" title="Exit app" aria-label="Exit app">&times;</a>'
     else:
-        try:
-            with open("reboot_required"): _reboot_cls = " reboot-needed"
-        except OSError: _reboot_cls = ""
-        action_item = f'<button class="nav-menu-item{_reboot_cls}" onclick="if(confirm(\'Restart?\'))fetch(\'/reset\',{{method:\'POST\'}})">{_nav_icon("refresh")} Restart Device</button>'
-        burger_cls = _reboot_cls
+        exit_btn = ""
+    _running = load_settings.app_running if isinstance(load_settings.app_running, str) else ""
+    _app_name = (_running[:1].upper() + _running[1:]) if _running else ""
+    # An app's own page: its name as the heading right under the bar (not in the bar).
+    app_heading = ""
+    if app and not page:
+        _hn = title if title and title not in ("MatrixBox", "Settings") else _app_name
+        if _hn: app_heading = '<div class="logo app-title"><h1>' + _hn + '</h1></div>'
+    # The signal bars are a button: it opens a small panel with loop time and memory and, when
+    # the bar is too narrow to show them in the middle (a phone), the clock and the address.
+    _toggle = "var m=this.nextElementSibling;var willOpen=!m.classList.contains('open');document.querySelectorAll('.nav-menu-list.open').forEach(function(e){e.classList.remove('open')});if(willOpen)m.classList.add('open');event.stopPropagation();"
+    sig_menu = ('<div class="nav-menu sig-menu">' + _sig_bars(rssi).replace('<span class="sig"', '<button type="button" class="sig" onclick="' + _toggle + '"', 1).replace("</span>", "</button>")
+                + '<div class="nav-menu-list sig-list" onclick="event.stopPropagation()"><div class="nav-menu-info">'
+                + '<span class="narrow-only" id="clk2"></span><span class="narrow-only" id="ip2">' + ip + '</span>'
+                + '<span>LOOP <span id="perf-loop2">' + str(perf['loop_ms']) + 'ms</span></span>'
+                + '<span>MEM <span id="perf-mem2">' + str(perf['mem_pct']) + '%</span> (' + str(perf['mem_free']) + ' free)</span>'
+                + '</div></div></div>')
     has_page_title = title and title != "MatrixBox"
     # Always rendered; hidden client-side when already on "/" (script below) --
     # that's the true home page when idle, or an app's own root page when one
     # is running, and either way "Home" there would just reload the same page.
-    home_item = f'<a class="nav-menu-item" id="nav-home-item" href="/">{_nav_icon("home")} Home</a>'
-    download_item = f'<a class="nav-menu-item" href="/download">{_nav_icon("download")} Apps</a>' if not app else ""
+    home_item = f'<a class="nav-menu-item" id="nav-home-item" href="/">{_nav_icon("home")} {_app_name or "Home"}</a>'
+    # The Apps page also answers while an app runs (its addresses are system routes, see the
+    # end of this file). Its buttons close the app first, see _whenHome below.
+    download_item = f'<a class="nav-menu-item" href="/download">{_nav_icon("download")} Apps</a>'
+    # Light/dark skin of the web pages, on every page and app. The icon shows the skin a
+    # click switches to. (The route answers with a redirect to the settings page, which
+    # the board should not have to build here: "manual" leaves it unfollowed.)
+    # Both icons are in the button; html.dark decides which one shows. _theme() (below) flips the skin in place.
+    _to = "light" if _dark_enabled() else "dark"
+    theme_btn = (f'<button class="nav-x nav-theme" id="themebtn" title="Switch to the {_to} skin" aria-label="Switch to the {_to} skin" onclick="_theme()">'
+                 f'<span class="ti ti-sun">{_nav_icon("sun")}</span><span class="ti ti-moon">{_nav_icon("moon")}</span></button>')
     # Plain link, not SPA nav() -- that only swaps #content, leaving this navbar stale.
-    logo = '<a class="nav-brand" href="/">Matrix<span style="color:#f0c800;font-weight:900">BOX</span></a>'
-    left = f'{logo}<span class="nav-sep">/</span><span class="nav-title">{title}</span>' if has_page_title else logo
+    logo = '<a class="nav-brand" href="/">Matrix<span style="color:#ff8a1f;font-weight:900">BOX</span></a>' + _size_box()
+    left = logo      # no page or app name in the bar: the page itself says what it is
     return f"""<nav class="navbar">
 {left}
 <div class="nav-spacer"></div>
 <div class="nav-info">{ro_badge}<span id="clk"></span><span>{ip}</span></div>
-{_sig_bars(rssi)}
-<div class="nav-perf" id="perf" title="Main loop time / free memory">
-<div class="nav-perf-row"><span class="nav-perf-label">LOOP</span><span id="perf-loop">{perf['loop_ms']}ms</span></div>
-<div class="nav-perf-row"><span class="nav-perf-label">MEM</span><span id="perf-mem">{perf['mem_pct']}% ({perf['mem_free']} free)</span></div>
-</div>
+{sig_menu}
+{_wifi_nav()}
+{theme_btn}
 <div class="nav-menu">
 <button class="nav-x{burger_cls}" onclick="var m=this.nextElementSibling;var willOpen=!m.classList.contains('open');document.querySelectorAll('.nav-menu-list.open').forEach(function(e){{e.classList.remove('open')}});if(willOpen)m.classList.add('open');event.stopPropagation();" title="Menu">{_nav_icon("menu")}</button>
 <div class="nav-menu-list">
-<div class="nav-menu-info"><span id="clk2"></span><span id="ip2">{ip}</span><span>LOOP <span id="perf-loop2">{perf['loop_ms']}ms</span></span><span>MEM <span id="perf-mem2">{perf['mem_pct']}%</span></span></div>
 {home_item}
 <a class="nav-menu-item" href="/system/settings">{_nav_icon("settings")} Settings</a>
 {led_item}
 <a class="nav-menu-item" href="/system/fm">{_nav_icon("folder")} File Manager</a>
 <a class="nav-menu-item" href="/system/cmd">{_nav_icon("terminal")} Terminal</a>
+<a class="nav-menu-item" href="/chat">{_nav_icon("sparkle")} Agent</a>
 {download_item}
 {action_item}
 </div>
 </div>
+{exit_btn}
 </nav>
 <script>function _ck(){{var d=new Date(),h=d.getHours(),m=d.getMinutes(),t=(h<10?'0':'')+h+':'+(m<10?'0':'')+m;var c=document.getElementById('clk');if(c)c.textContent=t;var c2=document.getElementById('clk2');if(c2)c2.textContent=t;}}_ck();setInterval(_ck,15000);
 function _rs(){{fetch('/system/rssi').then(function(r){{return r.text()}}).then(function(v){{var s=document.getElementById('sig');if(!s)return;var r=parseInt(v),n=r>-45?5:r>-55?4:r>-65?3:r>-75?2:r>-85?1:0;s.title=r+' dBm';var b=s.querySelectorAll('i');for(var i=0;i<b.length;i++){{if(i<n)b[i].classList.add('on');else b[i].classList.remove('on');}}}}).catch(function(){{}});}}_rs();setInterval(_rs,30000);
-function _pf(){{fetch('/system/perf').then(function(r){{return r.json()}}).then(function(j){{var l=document.getElementById('perf-loop'),m=document.getElementById('perf-mem'),l2=document.getElementById('perf-loop2'),m2=document.getElementById('perf-mem2');if(l)l.textContent=j.loop_ms+'ms';if(m)m.textContent=j.mem_pct+'% ('+j.mem_free+' free)';if(l2)l2.textContent=j.loop_ms+'ms';if(m2)m2.textContent=j.mem_pct+'%';}}).catch(function(){{}});}}_pf();setInterval(_pf,3000);
+function _toast(t,k){{var b=document.getElementById('toasts');if(!b){{b=document.createElement('div');b.id='toasts';document.body.appendChild(b)}}var d=document.createElement('div');d.className='toast'+(k==='error'?' toast-error':'');d.textContent=t;d.onclick=function(){{d.remove()}};b.appendChild(d);setTimeout(function(){{d.remove()}},k==='error'?12000:5000)}}
+function _notes(a){{if(!a||!a.length)return;var s=[];try{{s=JSON.parse(sessionStorage.getItem('mbx_notes')||'[]')}}catch(e){{}}a.forEach(function(n){{if(s.indexOf(n[0])<0){{s.push(n[0]);_toast(n[1],n[2])}}}});try{{sessionStorage.setItem('mbx_notes',JSON.stringify(s.slice(-30)))}}catch(e){{}}}}
+function _pf(){{fetch('/system/perf').then(function(r){{return r.json()}}).then(function(j){{_notes(j.notes);var l=document.getElementById('perf-loop'),m=document.getElementById('perf-mem'),l2=document.getElementById('perf-loop2'),m2=document.getElementById('perf-mem2');if(l)l.textContent=j.loop_ms+'ms';if(m)m.textContent=j.mem_pct+'% ('+j.mem_free+' free)';if(l2)l2.textContent=j.loop_ms+'ms';if(m2)m2.textContent=j.mem_pct+'%';}}).catch(function(){{}});}}_pf();setInterval(_pf,3000);
 document.addEventListener('click',function(){{document.querySelectorAll('.nav-menu-list.open').forEach(function(e){{e.classList.remove('open')}})}});
-if(location.pathname==='/'){{var _h=document.getElementById('nav-home-item');if(_h)_h.remove();}}</script>"""
+var _BOOT='{_BOOT_ID}';
+function _state(){{var c=window.AbortController?new AbortController():null,t=setTimeout(function(){{if(c)c.abort()}},2500);return fetch('/system/state',c?{{cache:'no-store',signal:c.signal}}:{{cache:'no-store'}}).then(function(r){{clearTimeout(t);if(!r.ok||r.redirected)throw 0;return r.json()}},function(e){{clearTimeout(t);throw e}})}}
+function _whenHome(cb,fail,say){{_state().then(function(s){{if(!s.app){{cb('');return}}var n=0;if(say)say(s.app);function w(){{_state().then(function(t){{if(!t.app)cb(s.rerun||'');else if(++n<40)setTimeout(w,500);else fail()}},function(){{if(++n<40)setTimeout(w,500);else fail()}})}}fetch('/exit').then(w,w)}},function(){{cb('')}})}}
+function _waitRestart(){{var w=document.createElement('div');w.style.cssText='position:fixed;top:52px;left:0;right:0;background:#ff8a1f;color:#000;text-align:center;font-weight:700;font-size:.86rem;padding:10px;z-index:200';w.textContent='Restarting... this page reloads by itself';document.body.appendChild(w);var n=0;function p(){{_state().then(function(s){{if(s.boot!==_BOOT||++n>=45)location.reload();else setTimeout(p,1500)}},function(){{if(++n>=45)location.reload();else setTimeout(p,1500)}})}}setTimeout(p,3000)}}
+if(location.pathname==='/'){{var _h=document.getElementById('nav-home-item');if(_h)_h.remove();}}
+document.title='{tab_title()}';</script>
+{_THEME_JS}{app_heading}"""
+
+
+def _dark_enabled():
+    # Stored in settings.txt. -1 (not chosen yet) falls back to /dark_mode.txt from before.
+    v = int(settings.get("dark_mode", -1))
+    if v != -1:
+        return bool(v)
+    try:
+        open("/dark_mode.txt").close()
+        return True
+    except OSError:
+        return False
+
+def _html_cls():
+    # The dark skin is always in the CSS, scoped to html.dark; the class is what switches it.
+    return ' class="dark"' if _dark_enabled() else ""
+
+
+
+@ampule.route("/system/darkmode", method="GET")
+def darkmode_toggle(request):
+    # ?set=0/1 sets the skin the page already shows (a double click cannot get out of step);
+    # without it the skin flips. The page asks in the background and changes the skin itself.
+    v = request.params.get("set") if request.params else None
+    settings["dark_mode"] = (1 if v == "1" else 0) if v in ("0", "1") else (0 if _dark_enabled() else 1)
+    savesettings(settings)
+    try:
+        import os
+        os.remove("/dark_mode.txt")   # the old flag file is no longer used
+    except OSError:
+        pass
+    if v in ("0", "1"):
+        return (200, {"Content-Type": "text/plain"}, "ok")
+    return (302, {"Location": "/system/settings"}, "")
 
 def header(title="Settings", app=False):
     nav = navbar(title, app)
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en"{_html_cls()}>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="/system/favicon.svg">
-    <title>{title}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <link rel="icon" type="image/svg+xml" href="/system/favicon.svg?v=4">
+    <title>{tab_title()}</title>
     <style>{css()}</style>
 </head>
 <body>{nav}<div class="page">"""
@@ -684,28 +670,23 @@ def footer(back=False):
     return f"""{back_html}</div></body></html>"""
 
 def _shell(content, title="MatrixBox", frag="/f/apps", app=False):
-    nav = navbar(title, app)
+    nav = navbar(title, app, page=(title != "MatrixBox"))
+    _shell_js = SHELL_JS.replace("{frag}", frag)
     return f"""<!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en"{_html_cls()}><head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="/system/favicon.svg">
-<title>{title}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<link rel="icon" type="image/svg+xml" href="/system/favicon.svg?v=4">
+<title>{tab_title()}</title>
 <style>{css()}</style>
 </head>
 <body>{nav}<div class="page" id="content">{content}</div>
-<script>
-function _run(c){{var sc=c.querySelectorAll('script');for(var i=0;i<sc.length;i++){{var n=document.createElement('script');n.textContent=sc[i].textContent;document.head.appendChild(n)}}}}
-function nav(u){{var c=document.getElementById('content');c.innerHTML='<div style="display:flex;justify-content:center;padding:60px 0"><span style="display:inline-block;width:28px;height:28px;border:3px solid var(--surface3);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite"></span></div>';fetch(u).then(function(r){{return r.text()}}).then(function(h){{c.innerHTML=h;_run(c);var p=u.replace('/f/apps','/').replace('/f/','/');history.pushState({{f:u}},'',p);window.scrollTo(0,0)}})}}
-window.addEventListener('popstate',function(e){{var u=e.state&&e.state.f||'{frag}';fetch(u).then(function(r){{return r.text()}}).then(function(h){{var c=document.getElementById('content');c.innerHTML=h;_run(c)}})}});
-history.replaceState({{f:'{frag}'}},'');
-function sav(e){{e.preventDefault();var b=new URLSearchParams(new FormData(e.target)).toString();fetch('/system/settings',{{method:'POST',body:b,headers:{{'Content-Type':'application/x-www-form-urlencoded'}}}}).then(function(){{nav('/f/apps')}})}}
-</script></body></html>"""
+<script>{_shell_js}</script></body></html>"""
 
 def _preset_buttons():
     def _pbtn(label, s, w, h, svg, rot=None):
         rot_js = f"var _r=document.getElementById('rotation');if(_r){{_r.value={rot};var _rv=document.getElementById('v_rotation');if(_rv)_rv.textContent={rot};}}" if rot is not None else ""
-        return f'<button class="btn btn-sm" onclick="if(confirm(\'Switch to {label} ({w}x{h})? Device will reboot.\')){{var _ew=document.getElementById(\'width\');if(_ew){{_ew.value={w};var _vw=document.getElementById(\'v_width\');if(_vw)_vw.textContent={w};}}var _eh=document.getElementById(\'height\');if(_eh){{_eh.value={h};var _vh=document.getElementById(\'v_height\');if(_vh)_vh.textContent={h};}}{rot_js}fetch(\'/system/preset?s={s}\',{{method:\'POST\'}})}}" title="{label} {w}x{h}">{svg}<br><span style="font-size:.6rem">{label}</span></button>'
+        return f'<button class="btn btn-sm" onclick="var _ew=document.getElementById(\'width\');if(_ew){{_ew.value={w};var _vw=document.getElementById(\'v_width\');if(_vw)_vw.textContent={w};}}var _eh=document.getElementById(\'height\');if(_eh){{_eh.value={h};var _vh=document.getElementById(\'v_height\');if(_vh)_vh.textContent={h};}}{rot_js}fetch(\'/system/preset?s={s}\',{{method:\'POST\'}})" title="{label} {w}x{h}">{svg}<br><span style="font-size:.6rem">{label}</span></button>'
     return ''.join([
         _pbtn('XS','xs',64,32,'<svg width="20" height="16" viewBox="0 0 20 16"><rect x="4" y="4" width="12" height="8" rx="1" fill="black" stroke="currentColor" stroke-width="1.5"/></svg>'),
         _pbtn('X','x',128,32,'<svg width="28" height="16" viewBox="0 0 28 16"><rect x="2" y="4" width="24" height="8" rx="1" fill="black" stroke="currentColor" stroke-width="1.5"/></svg>'),
@@ -718,8 +699,11 @@ def _quick_actions_card():
     # disconnected-state card and /system/settings' own -- previously
     # duplicated with different headings ("Screen Size" vs "Quick
     # Actions") and home missing the rotate button entirely.
-    rotate_btn = '<button class="btn btn-sm" onclick="fetch(\'/system/rotate\',{method:\'POST\'}).then(()=>{{var v=document.getElementById(\'v_rotation\');if(v){{var c=parseInt(v.textContent)||0;c=(c+90)%360;v.textContent=c;var s=document.getElementById(\'rotation\');if(s)s.value=c;}}}});">&#128260; 90&deg;</button>'
-    return '<div class="card"><div class="section-title">Quick Actions</div><div class="action-row action-row-fill">' + rotate_btn + _preset_buttons() + '</div></div>'
+    rotate_btn = '<button class="btn btn-sm" title="Rotate 90 degrees" onclick="fetch(\'/system/rotate\',{method:\'POST\'}).then(()=>{{var v=document.getElementById(\'v_rotation\');if(v){{var c=parseInt(v.textContent)||0;c=(c+90)%360;v.textContent=c;var s=document.getElementById(\'rotation\');if(s)s.value=c;}}}});"><svg width="20" height="16" viewBox="0 0 20 16"><path d="M14 4.5A5 5 0 1 0 15 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 1.5v3.5h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><br><span style="font-size:.6rem">90&deg;</span></button>'
+    # Light/dark: the sun/moon button in the navbar. The setup network keeps its saved
+    # value (settings "keep_setup_network"); its switch is in Device settings.
+    return ('<div class="card"><div class="section-title">Quick Actions</div>'
+            '<div class="action-row action-row-fill">' + _preset_buttons() + rotate_btn + '</div></div>')
 
 def _apps_content():
     # Same Quick Actions + WiFi cards as /system/settings (not the separate
@@ -736,80 +720,102 @@ def _apps_content():
         # visits /system/settings afterward.
         top_html = wlan.status_banner()
     installed_apps = ""
-    for app in os.listdir("/"):
-        if app == "LICENSE": continue
-        if not "." in app:
-            try:
-                if not "__init__.py" in os.listdir("/" + app): continue
-            except: continue
-            ver = _app_ver(app)
+    for app in load_settings.installed_apps():
+            ver = _app_ver(load_settings.app_dir(app))
             ver_html = f'<div style="font-size:.7rem;color:var(--muted);margin-top:2px">v{ver}</div>' if ver else ''
             installed_apps += f'<div class="app-item"><div><span class="app-name">{app}</span>{ver_html}</div>' + _run_button_html(app) + """</div>"""
     if not installed_apps:
-        installed_apps = '<p style="color:var(--muted);text-align:center;padding:16px 0 8px;font-size:.9rem">No apps installed yet</p><div style="text-align:center;padding-bottom:8px"><button class="btn btn-sm btn-success" style="animation:store-pulse 2.5s ease-in-out infinite" onclick="nav(\'/f/download\')">&#x2B07; Visit the Store</button></div>'
+        installed_apps = '<p style="color:var(--muted);text-align:center;padding:16px 0 8px;font-size:.9rem">No apps installed yet</p><div style="text-align:center;padding-bottom:8px"><button class="btn btn-sm btn-success" style="animation:store-pulse 2.5s ease-in-out infinite" onclick="nav(\'/f/download\')">Visit the Store</button></div>'
     return top_html + """<div class="logo">
-    <h1><span style="color:#fff">Matrix</span><span style="color:#f0c800;font-weight:900">BOX</span></h1>
+    <h1><span>Matrix</span><span style="color:#ff8a1f;font-weight:900">BOX</span></h1>
     <p>Select an app to launch</p>
 </div>
 <div class="card">
     <div class="section-title">Installed Apps</div>
     """ + installed_apps + """
 </div>
-<button class="btn btn-full btn-success" onclick="nav('/f/download')">&#x2B07; Download Apps</button>
+<button class="btn btn-full btn-success" onclick="nav('/f/download')"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 11v2.5h11V11"/></svg>Download Apps</button>
 """
 
 def select_app():
     return _shell(_apps_content())
 
-@ampule.route('/settingsx')
-def _settings(request):
-    global settings
-    print(__main__.settings)
-    return (200, {}, str(settings))
-
 @ampule.route('/', method="POST")
 def webinterface_post(request):
     global settings
     print("POSTED! ", request.params)
-    try:
-        pairs = request.body.split('&')
-        parsed_data = {}
-        for pair in pairs:
-            key, value = pair.split('=')
-            parsed_data[key] = url_decoder(value)
-        request.params = parsed_data
-        print(parsed_data)
-        print("POSTED body:", request.body)
-        for setting in parsed_data:
-            if parsed_data[setting] or setting in ("autostart", "screensaver"):
-                try:
-                    val = parsed_data[setting]
-                    if setting not in ("autostart", "screensaver") and setting in settings and type(settings[setting]) is int:
-                        val = int(val)
-                    settings[setting] = val
-                except: pass
-        clearscreen(True)
-        if not savesettings(settings):
-            wlan.STATUS = "Couldn't save settings (read-only filesystem)"
-        clearscreen(False)
-        __main__.autostart = settings.get("autostart", False)
-        __main__.screensaver_app = settings.get("screensaver", "")
-        try: apply_display_settings()
-        except Exception as e: print("apply_display_settings:", e)
-        render_home_screen()
-        return (200, {}, """<meta http-equiv="refresh" content="0; url=../" />""")
-    except: pass
+    # The Apps page installs in two requests: the download, then the write (see installer.py).
+    if "install" in request.params and request.params.get("phase") in ("download", "write"):
+        try:
+            if request.params["phase"] == "download":
+                return (200, {}, "ready" if stage_install(request.params["install"], request.params.get("third_party") == "1") else "failed")
+            return (200, {}, commit_install(request.params["install"]))
+        except Exception as e:
+            # A download or write that stops with an error (a WiFi timeout, a dropped
+            # connection, too little memory) instead of a bad answer: write why in the error log,
+            # and put the start page back on the display (before, the progress bar stayed).
+            print(e)
+            _what = "system" if request.params.get("install") in ("system", "/") else str(request.params.get("install"))
+            _why = "Install of " + _what + " stopped (" + request.params["phase"] + "): " + type(e).__name__ + " " + str(e)
+            try: load_settings.log_error(_why[:200])
+            except Exception: pass
+            try: load_settings.notify(_why[:200], "error")
+            except Exception: pass
+            try: installer._staged.pop(installer._key(request.params["install"]), None)
+            except Exception: pass
+            try: installer._leave_download()
+            except Exception: pass
+            try: _back_to_home_screen()
+            except Exception: pass
+            return (200, {}, "failed")
+    # Query actions must not be consumed by the settings-body parser.
+    if not any(key in request.params for key in ("unlock", "delete", "install", "online")):
+        try:
+            parsed_data = ampule.parse_qs(request.body)
+            request.params = parsed_data
+            print(parsed_data)
+            print("POSTED body:", request.body)
+            _auto = "auto" in parsed_data       # one setting, sent by the page when it changed (no Save button)
+            for setting in parsed_data:
+                if setting == "auto": continue
+                if parsed_data[setting] or setting in ("autostart", "screensaver"):
+                    try:
+                        val = parsed_data[setting]
+                        if setting not in ("autostart", "screensaver") and setting in settings and type(settings[setting]) is int:
+                            val = int(val)
+                        settings[setting] = val
+                    except: pass
+            clearscreen(True)
+            _saved = savesettings(settings)
+            if not _saved:
+                wlan.STATUS = "Couldn't save settings (read-only filesystem)"
+                if not _auto: load_settings.notify(wlan.STATUS, "error")
+            clearscreen(False)
+            __main__.autostart = settings.get("autostart", False)
+            __main__.screensaver_app = settings.get("screensaver", "")
+            try: apply_display_settings()
+            except Exception as e: print("apply_display_settings:", e)
+            render_home_screen()
+            if _auto: return (200, {}, "ok" if _saved else "failed")
+            return (200, {}, """<meta http-equiv="refresh" content="0; url=../" />""")
+        except: pass
 
     try: 
         if "unlock" in request.params:
             try: 
-                with open("unlock","w") as f: f.write("")
-            except: pass
+                with open("/unlock","w") as f: f.write("")
+            except OSError as e:
+                print("Unlock failed:", e)
+                return (500, {}, "Couldn't unlock filesystem: couldn't write /unlock")
             import safemode
         if "delete" in request.params:
             dir = request.params["delete"]
             error_color = "white"
             from load_screen import window
+            # only an installed app's folder (in /apps, or an older one in the top folder)
+            if not load_settings.is_installed(dir): raise ValueError("not an installed app: " + str(dir))
+            dir = load_settings.app_dir(dir)
+            _fonts = installer.app_fonts(dir)      # read before its version file goes
             try:
                 os.chdir(dir)
                 files = []
@@ -850,11 +856,23 @@ def webinterface_post(request):
                 os.chdir("/")
             try: os.rmdir(dir)
             except: pass
-            window.fill(0)
-            pprint("Done." if error_color != "red" else "Error!", 1, color=error_color, _clearscreen=True)
+            # Shared fonts the app listed that no other app uses any more go too
+            if _fonts and error_color != "red":
+                try:
+                    _gone = installer.remove_unused_fonts(_fonts)
+                    if _gone: load_settings.notify("Removed fonts no other app uses: " + ", ".join(_gone))
+                except Exception as e:
+                    print("remove fonts:", e)
+            if error_color == "red":
+                _why = "Could not delete all files of " + str(request.params["delete"])
+                load_settings.notify(_why, "error")
+                load_settings.log_error(_why)
+            _back_to_home_screen()
         if "install" in request.params:
             print(request.params["install"])
-            install_app(request.params["install"])
+            install_app(request.params["install"], request.params.get("third_party") == "1")
+        if "online" in request.params:
+            _make_online_app(request.params["online"])
     except Exception as e: print(e)
     return (200, {}, """<meta http-equiv="refresh" content="0; url=../" />""")
 
@@ -877,7 +895,9 @@ def preset(request):
             settings["tiles"] = 1
             if p == "xl": settings["rotation"] = 180
             savesettings(settings)
-            microcontroller.reset()
+            try: apply_display_settings()
+            except Exception as e: print("apply_display_settings:", e)
+            render_home_screen()
     return (200, {}, "")
 
 @ampule.route("/system/color_correct", method='POST')
@@ -885,7 +905,9 @@ def color_correct(request):
     if request.params and "v" in request.params:
         settings["color_correct"] = request.params["v"] == "true"
         savesettings(settings)
-        microcontroller.reset()
+        try: apply_display_settings()
+        except Exception as e: print("apply_display_settings:", e)
+        render_home_screen()
     return (200, {}, "")
 
 @ampule.route("/system/rotate", method='POST')
@@ -897,27 +919,47 @@ def rotate(request):
     settings["rotation"] = new_r
     display.rotation = new_r
     clearscreen(lines=True)
-    try: __main__.show_logo()
+    try: __main__.render_home_screen()
     except:
         pprint("Rotated: " + str(new_r), line=0)
-        pprint(str(display.width) + "x" + str(display.height))
+        pprint("Size: " + str(display.width) + "x" + str(display.height))
     return (200, {}, "")
+
+# The settings page has no Save button: each setting is sent when it changes (a switch or a list
+# at once, a slider when let go, a text field when left). A failed save puts the control back and
+# says so.
+SETTINGS_AUTOSAVE_JS = """<script>(function(){var f=document.getElementById('settingsform');if(!f)return;
+function send(n,v,el,old){fetch('/system/settings',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:encodeURIComponent(n)+'='+encodeURIComponent(v)+'&auto=1'}).then(function(r){return r.text()}).then(function(t){if(t.indexOf('ok')!==0)throw 0}).catch(function(){if(el){if(el.type==='checkbox')el.checked=!el.checked;else if(old!==undefined)el.value=old}if(window._toast)_toast('Could not save the setting','error')})}
+f.addEventListener('focusin',function(e){e.target._old=e.target.value});
+f.addEventListener('change',function(e){var t=e.target,id=t.id;
+if(id==='as_chk'||id==='as_sel'){send('autostart',document.getElementById('autostart').value,t,t._old);return}
+if(id==='ss_chk'||id==='ss_sel'){send('screensaver',document.getElementById('screensaver').value,t,t._old);return}
+if(!t.name||t.type==='hidden')return;
+if(t.type==='checkbox'){send(t.name,t.checked?'1':'0',t);return}
+if(t.type==='text'&&!t.value)return;
+send(t.name,t.value,t,t._old)});})();</script>"""
 
 def _settings_content():
     global settings
     main_html, app_html, adv_html = textbox(settings)
     # Skip a card with no fields -- otherwise just a title over dead space.
     main_card =f'<div class="card"><div class="section-title">Device Settings</div>{main_html}</div>' if main_html else ""
-    app_card = f'<div class="card"><div class="section-title">App Behavior</div>{app_html}</div>' if app_html else ""
-    adv_card = f'<div class="card"><details><summary><span class="caret">&#9656;</span>&#9881; Advanced</summary>{adv_html}</details></div>' if adv_html else ""
-    return """<div class="logo"><h1>Settings</h1><p>Configure your device</p></div>
+    app_card = f'<div class="card"><div class="section-title">App Behavior</div><div class="app-behavior">{app_html}</div></div>' if app_html else ""
+    # Unlock disk: last in Advanced, with what it does.
+    adv_html += ('<label>USB drive</label>' + unlock
+        + '<div class="field-help">Restarts the board with its storage unlocked, so it shows up as a USB drive on a computer '
+          'connected with a USB cable and its files can be reached from there. It lasts until the board restarts again; '
+          'after that the drive is locked and hidden as usual. Only needed to repair or copy files by hand. '
+          'Holding the button while the board powers on does the same.</div>')
+    adv_card = f'<div class="card"><details><summary>Advanced <span class="caret">&#9660;</span></summary>{adv_html}</details></div>' if adv_html else ""
+    return """<div class="logo"><h1>Settings</h1><p>Every change saves itself</p></div>
 """ + _quick_actions_card() + wlan.config_card() + f"""
-<form id="settingsform" onsubmit="sav(event)">
+<form id="settingsform" onsubmit="return false">
 {main_card}
 {app_card}
 {adv_card}
 </form>
-""" + unlock + save_button(form_id="settingsform")
+""" + SETTINGS_AUTOSAVE_JS
 
 @ampule.route("/system/settings", method="GET")
 def settings_page(request):
@@ -930,10 +972,7 @@ def settings_page(request):
 
 @ampule.route("/system/settings", method="POST")
 def _system_settings_save(request):
-    # webinterface_post is not settings-only -- it also handles wifi
-    # connect, unlock, and app delete/install, all chained as a fallback
-    # when the settings-body parse at its top fails -- so it stays whole,
-    # reused here rather than duplicated.
+    # Share settings saves and query actions with the home-page handler.
     return webinterface_post(request)
 
 @ampule.route("/save", method='POST')
@@ -942,31 +981,250 @@ def _save(request):
     savesettings(settings)
     return (200, {}, '{"ok":true}')
 
-def _download_content():
+def _download_content(force=False):
     free = _free_space()
     total = _total_space()
     free_s = _fmt_size(free)
     used_pct = int((total - free) * 100 // total) if total else 0
-    bar = f'<div style="margin-top:8px;height:7px;border-radius:4px;background:var(--surface3);overflow:hidden"><div style="height:100%;width:{used_pct}%;background:linear-gradient(90deg,#7c6fff,#00d4ff);border-radius:4px"></div></div><div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);margin-top:4px"><span>{used_pct}% used</span><span>{free_s} free</span></div>'
-    apps = list_available_apps(get_updates())
+    bar = f'<div style="margin-top:8px;height:7px;border-radius:4px;background:var(--surface3);overflow:hidden"><div style="height:100%;width:{used_pct}%;background:var(--accent);border-radius:4px"></div></div><div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);margin-top:4px"><span>{used_pct}% used</span><span>{free_s} free</span></div>'
+    # Render instantly from the in-RAM catalog; otherwise the page loads first and
+    # the slow GitHub fetch happens in /f/store while a spinner is shown.
+    if _cache_fresh() and not force:
+        apps = list_available_apps(installer._cached_apps)
+        # cached list is already in the page; start detail loading once the helpers below exist
+        store_js = "_sdStart();"
+    else:
+        apps = '<div style="display:flex;justify-content:center;align-items:center;gap:10px;padding:24px 0;color:var(--muted);font-size:.85rem"><span style="display:inline-block;width:18px;height:18px;border:2px solid var(--surface3);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite"></span>Loading apps...</div>'
+        store_js = "_loadStore(" + ("true" if force else "false") + ");"
     return """<div class="logo"><h1>Apps</h1><p>Install or update apps</p></div>
 <div class="card" style="padding:12px"><span style="font-size:.8rem;color:var(--muted)">Storage</span>""" + bar + """</div>
-<div class="card"><div class="section-title">Available</div>""" + str(apps) + """</div>"""
+<div class="card"><div class="section-title" style="display:flex;justify-content:space-between;align-items:center">Available<button class="btn btn-sm" title="Ask GitHub again for new versions" onclick="_loadStore(true)">""" + icon("refresh") + """Update list</button></div><div id="store-list">""" + apps + """</div></div>
+<div class="card"><div class="section-title">Download 3rd party apps</div>
+<p id="third-party-readme" style="font-size:.85rem;color:var(--muted);line-height:1.6;white-space:pre-line">Loading notice...</p>
+<div id="third-party-content" style="margin-top:12px"><div style="display:flex;justify-content:flex-end"><button class="btn btn-sm" onclick="_loadThirdPartyApps(this)">Show</button></div></div></div>
+<script>""" + DOWNLOAD_JS_0 + json.dumps(_store_api_url()) + DOWNLOAD_JS_0A + json.dumps(APPS_API_URL) + DOWNLOAD_JS_1 + json.dumps(_THIRD_PARTY_APPS_API) + DOWNLOAD_JS_2 + json.dumps(_THIRD_PARTY_APPS_RAW) + DOWNLOAD_JS_3 + store_js + DOWNLOAD_JS_4 + """</script>"""
 
 @ampule.route('/download')
 def download(request):
-    return (200, {}, _shell(_download_content(), "Apps", "/f/download"))
+    force = request.params.get("reload") == "1"
+    # (also answered while an app runs: the navbar then offers "Exit")
+    return (200, {}, _shell(_download_content(force), "Apps", "/f/download", app=bool(load_settings.app_running)))
 
 @ampule.route("/f/apps")
 def _f_apps(request):
     return (200, {}, _apps_content())
 
+@ampule.route("/f/app_row")
+def _f_app_row(request):
+    # One row of the Apps page, for the page to put in place after an install or delete of that app.
+    # Only apps the page was built from (latest_available_apps) are answered.
+    app = request.params.get("app", "")
+    if app in ("", "/", "lib") or app not in getattr(load_settings, "latest_available_apps", {}):
+        return (404, {}, "")
+    return (200, {}, _app_row(app, getattr(load_settings, "remote_versions", {})))
+
+
 @ampule.route("/f/download")
 def _f_download(request):
-    return (200, {}, _download_content())
+    force = request.params.get("reload") == "1"
+    return (200, {}, _download_content(force))
+
+@ampule.route("/f/store")
+def _f_store(request):
+    # Fallback: the board downloads the file list itself and answers nothing else meanwhile.
+    force = request.params.get("reload") == "1"
+    return (200, {}, list_available_apps(get_updates(force)))
+
+@ampule.route("/f/store", method="POST")
+def _f_store_from_browser(request):
+    # The Apps page fetched the repository's file list from GitHub in the browser and hands the
+    # paths over (a JSON list), so the board has nothing to download and keeps answering.
+    try:
+        # {"sha": commit id, "paths": [...], "apps_sha": ..., "apps_paths": [...]}: the main repository's
+        # files and the apps repository's files (each from its root), both as read by the browser
+        data = json.loads(request.body)
+        if not isinstance(data, dict): raise ValueError("not a file list")
+        paths, sha = data.get("paths"), data.get("sha")
+        apps_paths, apps_sha = data.get("apps_paths"), data.get("apps_sha")
+        if not isinstance(paths, list) or not isinstance(apps_paths, list): raise ValueError("not a list of paths")
+        # (the branch the apps were read from: "dist", or "main" when dist was not readable)
+        apps = _catalog_from_paths(paths, sha, apps_paths, apps_sha, data.get("apps_branch") or "main")
+    except Exception as e:
+        print("store file list from the browser:", e)
+        return (400, {"Content-Type": "text/plain; charset=utf-8"}, "File list not usable")
+    return (200, {}, list_available_apps(apps))
+
+@ampule.route("/f/store-detail")
+def _f_store_detail(request):
+    # Fallback for browsers that cannot reach raw.githubusercontent.com directly
+    app = request.params.get("app", "")
+    # "system": the system's own version file, which is in the top folder of the repository
+    _src = repo_base() if app == "system" else apps_base() + app + "/"
+    ver = getattr(load_settings, 'remote_versions', {}).get("/" if app == "system" else app, "")
+    if not ver or app in ("/", "lib"):
+        return (404, {}, "{}")
+    cache = getattr(load_settings, 'remote_ver_data', None)
+    if cache is None:
+        cache = load_settings.remote_ver_data = {}
+    if app not in cache:
+        try:
+            vr = requests.get(_src + "v" + ver, headers={"User-Agent": "MatrixBox"}, timeout=5)
+            try:
+                cache[app] = json.loads(vr.text)
+            finally:
+                vr.close()
+        except Exception as e:
+            print("store detail error for " + app + ":", e)
+            return (503, {}, "{}")
+    return (200, {}, json.dumps(cache[app]))
+
+_THIRD_PARTY_FAILED = '<p style="color:#ff7777;margin:8px 0">3rd party apps failed to load.</p><button class="btn btn-sm btn-warning" onclick="_loadThirdPartyApps(this)">Try again</button>'
+_APP_NAME_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+
+@ampule.route("/f/third-party")
+def _f_third_party(request):
+    # Fallback: the board downloads the list and each app's details itself (several downloads,
+    # nothing else is answered meanwhile).
+    try:
+        apps = _get_third_party_apps()
+    except Exception as e:
+        print("third-party app catalog error:", e)
+        return (503, {}, _THIRD_PARTY_FAILED)
+    items = []
+    for app in apps:
+        try:
+            _, _, _, remote_version, metadata = _third_party_app_metadata(app)
+        except Exception as e:
+            print("third-party app metadata error for " + app + ":", e)
+            remote_version, metadata = "", {}
+        items.append((app, remote_version, metadata))
+    return (200, {}, _third_party_cards(items))
+
+@ampule.route("/f/third-party", method="POST")
+def _f_third_party_from_browser(request):
+    # The Apps page fetched the list and the details from GitHub in the browser and hands them
+    # over as JSON: [[app, version, {"description": ..., "v<version>": [...]}], ...].
+    items = []
+    try:
+        rows = json.loads(request.body)
+        if not isinstance(rows, list): raise ValueError("not a list of apps")
+        for row in rows:
+            if not isinstance(row, list) or len(row) != 3: continue
+            app, remote_version, metadata = row
+            if not isinstance(app, str) or not app or not all(c in _APP_NAME_CHARS for c in app): continue
+            if not isinstance(remote_version, str) or not all(c in "0123456789." for c in remote_version): remote_version = ""
+            if not isinstance(metadata, dict): metadata = {}
+            # Only the texts the list shows, as plain text.
+            _esc = lambda t: str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            clean = {}
+            if metadata.get("description"): clean["description"] = _esc(metadata["description"])[:300]
+            changes = metadata.get("v" + remote_version)
+            if remote_version and isinstance(changes, list): clean["v" + remote_version] = [_esc(c)[:200] for c in changes[:20]]
+            items.append((app, remote_version, clean))
+    except Exception as e:
+        print("third-party list from the browser:", e)
+        return (400, {}, _THIRD_PARTY_FAILED)
+    return (200, {}, _third_party_cards(items))
+
+def _third_party_cards(items):
+    """The 3rd party list as HTML. items: (app, version in the repository, its version info)."""
+    if not items:
+        return '<p style="color:var(--muted);margin:8px 0">No 3rd party apps are available.</p>'
+    cards = ""
+    for app, remote_version, metadata in items:
+        installed = load_settings.is_installed(app)
+        _path = load_settings.app_dir(app)
+        if installed:
+            local_version = _app_ver(_path)
+            version = "v" + local_version if local_version else _fmt_size(_dir_size(_path))
+            version_html = f'<span style="font-size:.75rem;color:var(--accent);font-weight:600;margin-left:6px">{version}</span>'
+            update_available = bool(remote_version and local_version != remote_version)
+            update_note = f'<div style="font-size:.7rem;color:var(--accent);margin-top:1px">&#x2192; v{remote_version} available</div>' if update_available else ""
+            install_label = "Update" if update_available else "Reinstall"
+            install_button = (
+                f"<button class=\"btn btn-sm ibtn btn-update\"{_ibtn_attrs(install_label)} onclick=\"installthirdparty('{app}',event)\">{_ibtn_inner(install_label)}</button>"
+                if update_available else
+                f"<button class=\"btn btn-sm btn-warning ibtn\"{_ibtn_attrs(install_label)} onclick=\"installthirdparty('{app}',event)\">{_ibtn_inner(install_label)}</button>"
+            )
+            actions = (
+                _run_button_html(app) +
+                install_button +
+                f"<button class=\"btn btn-sm\" style=\"background:#000;color:#fff;padding:7px 9px;box-shadow:none\" onclick=\"if(confirm('Delete {app}?'))_busyWait('/?delete={app}',event.currentTarget)\">&#x2715;</button>"
+            )
+            size_html = f'<div style="font-size:.7rem;color:var(--muted);margin-top:1px">{_fmt_size(_dir_size(_path))}</div>'
+        else:
+            version_html = f'<span style="font-size:.75rem;color:var(--accent);font-weight:600;margin-left:6px">v{remote_version}</span>' if remote_version else ""
+            update_note = ""
+            actions = f"<button class=\"btn btn-sm btn-success ibtn\"{_ibtn_attrs('Install')} onclick=\"installthirdparty('{app}',event)\">{_ibtn_inner('Install')}</button>"
+            size_html = ""
+        icon_html = _app_icon_html(metadata)
+        details = _ver_detail_html(metadata, remote_version)
+        name_html = f'<div><span class="download-name{"" if installed else " not-installed"}">{app}</span>{version_html}</div>'
+        cards += (
+            '<div class="download-item" style="flex-direction:column;align-items:stretch">'
+            '<div style="display:flex;align-items:flex-start;justify-content:space-between">'
+            f'<div style="display:flex;min-width:0;flex:1">{icon_html}<div style="min-width:0">{name_html}{size_html}{update_note}</div></div>'
+            f'<div style="display:flex;gap:6px;flex-shrink:0;margin-left:8px">{actions}</div></div>'
+            + details + '</div>'
+        )
+    return cards
+
+@ampule.route("/f/third-party-readme")
+def _f_third_party_readme(request):
+    url = _THIRD_PARTY_APPS_RAW + "README.md"
+    try:
+        response = requests.get(url, headers={"User-Agent": "MatrixBox"}, timeout=10)
+        try:
+            if response.status_code != 200:
+                raise RuntimeError("third-party README request returned HTTP " + str(response.status_code))
+            readme = response.text
+        finally:
+            response.close()
+    except Exception as e:
+        print("third-party README error:", e)
+        return (503, {"Content-Type": "text/plain; charset=utf-8"}, "Notice could not be loaded.")
+    return (200, {"Content-Type": "text/plain; charset=utf-8"}, readme)
 
 # Under /system/, so it stays reachable from every navbar, app or not --
 # polled every 30s.
+@ampule.route("/system/state")
+def _system_state(request):
+    # For the pages: which app runs ("" on the start page), which app to start again after an
+    # install ("" for the screensaver), whether a restart is about to happen, and a mark that
+    # changes with every start of the board (so a page can tell that the restart is over).
+    a = load_settings.app_running
+    a = a if isinstance(a, str) else ""
+    rerun = "" if a == str(settings.get("screensaver", "")) else a
+    return (200, {"Content-Type": "application/json"}, json.dumps({
+        "app": a, "rerun": rerun, "boot": _BOOT_ID,
+        "restart": bool(getattr(load_settings, "restart_pending", False))}))
+
+# The Apps page and what it loads are system routes: they answer while an app runs too. (An app
+# clears every other route. Installing, deleting and "Run" still need the start page: the page's
+# buttons close the app first, see _whenHome in navbar().)
+def _from_top_folder(fn):
+    # While an app runs, the working folder is the app's own. The Apps page looks for the
+    # installed apps by bare folder name, so it is built from the top folder.
+    def run(request, *a):
+        try: cwd = os.getcwd()
+        except Exception: cwd = "/"
+        if cwd == "/": return fn(request, *a)
+        os.chdir("/")
+        try: return fn(request, *a)
+        finally:
+            try: os.chdir(cwd)
+            except Exception as e: print("back to the app's folder:", e)
+    return run
+
+_APPS_PAGE_ROUTES = ("/download", "/f/download", "/f/store", "/f/store-detail", "/f/third-party", "/f/third-party-readme")
+for _p in _APPS_PAGE_ROUTES:
+    ampule.promote_to_system_route(_p)
+for _r in ampule.system_routes:
+    for _p in _APPS_PAGE_ROUTES:
+        if _r[0].match(_p):
+            _r[1]["func"] = _from_top_folder(_r[1]["func"])
+            break
+
 @ampule.route("/system/rssi")
 def _system_rssi(request):
     try:
@@ -979,7 +1237,10 @@ def _system_rssi(request):
 # Polled every few seconds so a slow app's loop time shows up live.
 @ampule.route("/system/perf")
 def _system_perf(request):
-    return (200, {}, json.dumps(_perf()))
+    # The navbar polls this every few seconds, so it also carries the pop-up messages.
+    p = _perf()
+    p["notes"] = load_settings.pending_notices()
+    return (200, {}, json.dumps(p))
 
 
 ####################################################
@@ -987,6 +1248,7 @@ def _system_perf(request):
 ####################################################
 
 import cmd
+import ai_chat
 import filemanager
 import wlan
 
@@ -1001,33 +1263,19 @@ def showsettings(request):
 
 @ampule.route('/reset', method='POST')
 def reset(request):
-    try: os.remove("reboot_required")
+    try: os.remove("/reboot_required")
     except OSError: pass
     microcontroller.reset()
+
+@ampule.route('/system/reset', method='POST')
+def _system_reset(request):
+    # Same restart, reachable while an app runs (Restart Device in the menu).
+    return reset(request)
 
 @ampule.route('/system/led', method='POST')
 def led_toggle(request):
     off = _led_toggle()
     return (200, {}, json.dumps({"off": off}))
-
-
-def url_decoder(url):
-    url_decode = {"%C3A4":"�", "%20": " ", "%21": "!", "%22": "\"", "%23": "#", "%24": "$", "%25": "%", "%26": "&", "%27": "'", "%28": "(", "%29": ")", "%2A": "*", "%2B": "+", "%2C": ",", "%2D": "-", "%2E": ".", "%2F": "/", "%30": "0", "%31": "1", "%32": "2", "%33": "3", "%34": "4", "%35": "5", "%36": "6", "%37": "7", "%38": "8", "%39": "9", "%3A": ":", "%3B": ";", "%3C": "<", "%3D": "=", "%3E": ">", "%3F": "?", "%40": "@", "%41": "A", "%42": "B", "%43": "C", "%44": "D", "%45": "E", "%46": "F", "%47": "G", "%48": "H", "%49": "I", "%4A": "J", "%4B": "K", "%4C": "L", "%4D": "M", "%4E": "N", "%4F": "O", "%50": "P", "%51": "Q", "%52": "R", "%53": "S", "%54": "T", "%55": "U", "%56": "V", "%57": "W", "%58": "X", "%59": "Y", "%5A": "Z", "%5B": "[", "%5C": "\\", "%5D": "]", "%5E": "^", "%5F": "_", "%60": "`", "%61": "a", "%62": "b", "%63": "c", "%64": "d", "%65": "e", "%66": "f", "%67": "g", "%68": "h", "%69": "i", "%6A": "j", "%6B": "k", "%6C": "l", "%6D": "m", "%6E": "n", "%6F": "o", "%70": "p", "%71": "q", "%72": "r", "%73": "s", "%74": "t", "%75": "u", "%76": "v", "%77": "w", "%78": "x", "%79": "y", "%7A": "z", "%7B": "{", "%7C": "|", "%7D": "}", "%7E": "~", "%E2%82%AC": "\u20ac", "%E2%80%9A": "\u201a", "%C6%92": "\u0192", "%E2%80%9E": "\u201e", "%E2%80%A6": "\u2026", "%E2%80%A0": "\u2020", "%E2%80%A1": "\u2021", "%CB%86": "\u02c6", "%E2%80%B0": "\u2030", "%C5%A0": "\u0160", "%E2%80%B9": "\u2039", "%C5%92": "\u0152", "%C5%BD": "\u017d", "%E2%80%98": "\u2018", "%E2%80%99": "\u2019", "%E2%80%9C": "\u201c", "%E2%80%9D": "\u201d", "%E2%80%A2": "\u2022", "%E2%80%93": "\u2013", "%E2%80%94": "\u2014", "%CB%9C": "\u02dc", "%E2%84": "\u2122", "%C5%A1": "\u0161", "%E2%80": "\u203a", "%C5%93": "\u0153", "%C5%B8": "\u0178", "%C2%A1": "\u00a1", "%C2%A2": "\u00a2", "%C2%A3": "\u00a3", "%C2%A4": "\u00a4", "%C2%A5": "\u00a5", "%C2%A6": "\u00a6", "%C2%A7": "\u00a7", "%C2%A8": "\u00a8", "%C2%A9": "\u00a9", "%C2%AA": "\u00aa", "%C2%AB": "\u00ab", "%C2%AD": "\u00ac", "%C2%AE": "\u00ae", "%C2%AF": "\u00af", "%C2%B0": "\u00b0", "%C2%B1": "\u00b1", "%C2%B2": "\u00b2", "%C2%B3": "\u00b3", "%C2%B4": "\u00b4", "%C2%B5": "\u00b5", "%C2%B6": "\u00b6", "%C2%B7": "\u00b7", "%C2%B8": "\u00b8", "%C2%B9": "\u00b9", "%C2%BA": "\u00ba", "%C2%BB": "\u00bb", "%C2%BC": "\u00bc", "%C2%BD": "\u00bd", "%C2%BE": "\u00be", "%C2%BF": "\u00bf", "%C3%80": "\u00c0", "%C3%81": "\u00c1", "%C3%82": "\u00c2", "%C3%83": "\u00c3", "%C3%84": "\u00c4", "%C3%85": "\u00c5", "%C3%86": "\u00c6", "%C3%87": "\u00c7", "%C3%88": "\u00c8", "%C3%89": "\u00c9", "%C3%8A": "\u00ca", "%C3%8B": "\u00cb", "%C3%8C": "\u00cc", "%C3%8D": "\u00cd", "%C3%8E": "\u00ce", "%C3%8F": "\u00cf", "%C3%90": "\u00d0", "%C3%91": "\u00d1", "%C3%92": "\u00d2", "%C3%93": "\u00d3", "%C3%94": "\u00d4", "%C3%95": "\u00d5", "%C3%96": "\u00d6", "%C3%97": "\u00d7", "%C3%98": "\u00d8", "%C3%99": "\u00d9", "%C3%9A": "\u00da", "%C3%9B": "\u00db", "%C3%9C": "\u00dc", "%C3%9D": "\u00dd", "%C3%9E": "\u00de", "%C3%9F": "\u00df", "%C3%A0": "\u00e0", "%C3%A1": "\u00e1", "%C3%A2": "\u00e2", "%C3%A3": "\u00e3", "%C3%A4": "\u00e4", "%C3%A5": "\u00e5", "%C3%A6": "\u00e6", "%C3%A7": "\u00e7", "%C3%A8": "\u00e8", "%C3%A9": "\u00e9", "%C3%AA": "\u00ea", "%C3%AB": "\u00eb", "%C3%AC": "\u00ec", "%C3%AD": "\u00ed", "%C3%AE": "\u00ee", "%C3%AF": "\u00ef", "%C3%B0": "\u00f0", "%C3%B1": "\u00f1", "%C3%B2": "\u00f2", "%C3%B3": "\u00f3", "%C3%B4": "\u00f4", "%C3%B5": "\u00f5", "%C3%B6": "\u00f6", "%C3%B7": "\u00f7", "%C3%B8": "\u00f8", "%C3%B9": "\u00f9", "%C3%BA": "\u00fa", "%C3%BB": "\u00fb", "%C3%BC": "\u00fc", "%C3%BD": "\u00fd", "%C3%BE": "\u00fe", "%C3%BF": "\u00ff", 
-"%C4%8C":"\u010c",
-"%C4%86":"\u0106",
-"%C5%BD":"\u017d",
-"%C4%90":"\u0110",
-"%C5%A0":"\u0160",
-"%C4%8D":"\u010d",
-"%C4%87":"\u0107",
-"%C5%BE":"\u017e",
-"%C4%91":"\u0111",
-"%C5%A1":"\u0161",
-"%E2%82%BF":"?"}
-
-    url = url.replace("+", " ")
-    for char in url_decode: url = url.replace(char, url_decode[char])
-    return url
 
 
 ####################################################
@@ -1053,153 +1301,5 @@ def _repl(request):
     except Exception as e:
         out = binascii.b2a_base64(str(e).encode()).decode().strip()
         return (200, {}, '{"ok":false,"output":"' + out + '"}')
-
-
-####################################################
-# AI AGENT PAGE
-####################################################
-
-def _ai_content():
-    from load_settings import settings as _s
-    _sets = _s()
-    _aip = _sets.get("ai_provider", "github")
-    _aik = _sets.get("ai_key", "")
-    _aim = _sets.get("ai_model", "openai/gpt-4o-mini")
-    def _sel(v): return ' selected' if _aip == v else ''
-    return f"""<div class="logo"><h1>&#x1F916; AI Agent</h1><p>Chat with AI to modify your MatrixBox</p></div>
-<div class="card" id="ai-chat">
-<div id="ai-log" style="max-height:50vh;overflow-y:auto;margin-bottom:12px;font-size:.88rem"></div>
-<textarea id="ai-input" rows="3" placeholder="Ask the AI to read, modify, or create files..."
-style="width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--r);padding:10px 13px;color:var(--text);font-size:.95rem;font-family:inherit;outline:none;resize:vertical"></textarea>
-<div style="display:flex;gap:8px;margin-top:8px">
-<button class="btn btn-full" id="ai-send" onclick="_aiSend()">&#x2728; Send</button>
-<button class="btn btn-sm btn-ghost" onclick="_aiClear()">Clear</button>
-<button class="btn btn-sm btn-ghost" onclick="_aiSync('refresh')" title="Download latest prompt from repo">&#x2B07; Pull</button>
-<button class="btn btn-sm btn-ghost" onclick="_aiSync('push')" title="Upload prompt to repo (owner only)">&#x2B06; Push</button>
-</div>
-</div>
-<div class="card" style="margin-top:12px"><div class="section-title">AI Settings</div>
-<label>Provider</label>
-<select id="ai_prov" onchange="_aip2()">
-<option value="github"{_sel('github')}>GitHub Models</option>
-<option value="anthropic"{_sel('anthropic')}>Anthropic (Claude)</option>
-<option value="openai"{_sel('openai')}>OpenAI</option>
-<option value="gemini"{_sel('gemini')}>Google Gemini</option>
-<option value="openrouter"{_sel('openrouter')}>OpenRouter</option>
-</select>
-<label>API Key</label>
-<input type="password" id="ai_key" placeholder="Enter API key..." value="{_aik}">
-<label>Model</label>
-<select id="ai_model"></select>
-<button class="btn btn-full" style="margin-top:8px" onclick="_aisave()">Save AI Settings</button>
-</div>
-<script>
-var _aiLog=document.getElementById('ai-log');
-var _aiIn=document.getElementById('ai-input');
-function _aiMsg(role,text){{
-var d=document.createElement('div');
-d.style.cssText='padding:8px 10px;margin:4px 0;border-radius:8px;white-space:pre-wrap;word-break:break-word;';
-if(role==='user'){{d.style.background='var(--surface3)';d.style.borderLeft='3px solid var(--accent)';}}
-else if(role==='error'){{d.style.background='var(--surface2)';d.style.borderLeft='3px solid #ff4444';d.style.color='#ff7070';}}
-else if(role==='tool'){{d.style.background='var(--surface)';d.style.borderLeft='3px solid var(--accent2)';d.style.fontSize='.8rem';d.style.color='var(--muted)';}}
-else{{d.style.background='var(--surface2)';d.style.borderLeft='3px solid var(--accent2)';}}
-d.textContent=text;_aiLog.appendChild(d);_aiLog.scrollTop=_aiLog.scrollHeight;}}
-function _aiSend(){{
-var msg=_aiIn.value.trim();if(!msg)return;
-_aiMsg('user',msg);_aiIn.value='';
-var btn=document.getElementById('ai-send');btn.disabled=true;btn.textContent='Thinking...';
-fetch('/ai/chat',{{method:'POST',body:msg}}).then(function(r){{return r.json()}}).then(function(d){{
-if(d.reply)_aiMsg('assistant',d.reply);
-else if(d.error)_aiMsg('error',d.error);
-if(d.results&&d.results.length){{
-d.results.forEach(function(r){{
-var s=r.tool+(r.path?' '+r.path:'')+(r.ok?' OK':' FAILED');
-if(r.error)s+=' - '+r.error;
-if(r.entries){{s+='\\n';r.entries.forEach(function(e){{if(typeof e==='object')s+=e.name+(e.size!=null?' ('+e.size+'b)':'')+' ';else s+=e+' '}});}}
-if(r.total!=null)s+='\\nTotal: '+(r.total/1024).toFixed(1)+'KB, Used: '+(r.used/1024).toFixed(1)+'KB, Free: '+(r.free/1024).toFixed(1)+'KB';
-if(r.output)s+='\\n'+r.output;
-if(r.content)s+='\\n'+r.content.substring(0,500);
-_aiMsg('tool',s);
-}});}}
-}}).catch(function(e){{_aiMsg('error','Connection error: '+e.message);
-}}).finally(function(){{btn.disabled=false;btn.innerHTML='&#x2728; Send';}});
-}}
-function _aiClear(){{
-if(!confirm('Clear conversation history?'))return;
-fetch('/ai/clear',{{method:'POST'}}).then(function(){{_aiLog.innerHTML='';_aiMsg('assistant','History cleared. How can I help?');}});
-}}
-function _aiSync(action){{
-var btn=event.target;btn.disabled=true;var t=btn.textContent;btn.textContent='...';
-fetch('/ai/'+action+'-prompt',{{method:'POST'}}).then(function(r){{return r.json()}}).then(function(d){{
-_aiMsg(d.ok?'assistant':'error',(action==='push'?'Push':'Pull')+': '+d.result);
-}}).catch(function(e){{_aiMsg('error',e.message);}}).finally(function(){{btn.disabled=false;btn.textContent=t;}});
-}}
-var _aim2={{github:[['openai/gpt-4o-mini','GPT-4o Mini'],['openai/gpt-4o','GPT-4o'],['openai/gpt-4.1-nano','GPT-4.1 Nano'],['openai/gpt-4.1-mini','GPT-4.1 Mini'],['meta/Llama-4-Scout-17B-16E-Instruct','Llama 4 Scout']],anthropic:[['claude-sonnet-4-20250514','Claude Sonnet 4'],['claude-haiku-4-20250414','Claude Haiku 4']],openai:[['gpt-4o-mini','GPT-4o Mini'],['gpt-4o','GPT-4o']],gemini:[['gemini-2.0-flash','Gemini 2.0 Flash'],['gemini-2.5-flash','Gemini 2.5 Flash']],openrouter:[['google/gemini-2.0-flash-exp:free','Gemini Flash (Free)'],['meta-llama/llama-4-scout-17b-16e-instruct:free','Llama 4 Scout (Free)']]}};
-function _aip2(){{var p=document.getElementById('ai_prov').value,s=document.getElementById('ai_model');s.innerHTML='';_aim2[p].forEach(function(m){{var o=document.createElement('option');o.value=m[0];o.textContent=m[1];s.appendChild(o)}});var cur='{_aim}';s.querySelectorAll('option').forEach(function(o){{if(o.value==cur)o.selected=true}})}}
-_aip2();
-function _aisave(){{var b='ai_provider='+document.getElementById('ai_prov').value+'&ai_key='+encodeURIComponent(document.getElementById('ai_key').value)+'&ai_model='+encodeURIComponent(document.getElementById('ai_model').value);fetch('/',{{method:'POST',body:b,headers:{{'Content-Type':'application/x-www-form-urlencoded'}}}}).then(function(){{document.getElementById('ai_key').style.borderColor='var(--accent)';setTimeout(function(){{document.getElementById('ai_key').style.borderColor=''}},1500)}})}}
-_aiIn.addEventListener('keydown',function(e){{if(e.key==='Enter'&&!e.shiftKey){{e.preventDefault();_aiSend();}}}});
-fetch('/ai/history').then(function(r){{return r.json()}}).then(function(h){{
-if(h.length===0){{_aiMsg('assistant','Hello! I can read, write, and modify any file on your MatrixBox. What would you like to do?');return;}}
-h.forEach(function(m){{_aiMsg(m.role,m.content);}});
-}});
-</script>"""
-
-@ampule.route('/ai')
-def _ai_route(request):
-    return (200, {}, _shell(_ai_content(), "AI Agent", "/f/ai"))
-
-@ampule.route('/f/ai')
-def _f_ai(request):
-    return (200, {}, _ai_content())
-
-@ampule.route('/ai/chat', method='POST')
-def _ai_chat(request):
-    import ai_agent
-    import gc
-    gc.collect()
-    try:
-        provider = settings.get("ai_provider", "github")
-        key = settings.get("ai_key", "")
-        model = settings.get("ai_model", "openai/gpt-4o-mini")
-        result = ai_agent.chat(request.body, provider, key, model)
-        return (200, {}, json.dumps(result))
-    except Exception as e:
-        return (200, {}, json.dumps({"error": str(e)}))
-
-@ampule.route('/ai/history')
-def _ai_history(request):
-    try:
-        import ai_agent
-        return (200, {}, json.dumps(ai_agent._history))
-    except:
-        return (200, {}, "[]")
-
-@ampule.route('/ai/clear', method='POST')
-def _ai_clear(request):
-    try:
-        import ai_agent
-        ai_agent._history.clear()
-        import gc; gc.collect()
-    except: pass
-    return (200, {}, '{"ok":true}')
-
-@ampule.route('/ai/push-prompt', method='POST')
-def _ai_push(request):
-    try:
-        import ai_agent
-        r = ai_agent._push_prompt()
-        return (200, {}, json.dumps({"ok": True, "result": r}))
-    except Exception as e:
-        return (200, {}, json.dumps({"ok": False, "result": str(e)}))
-
-@ampule.route('/ai/refresh-prompt', method='POST')
-def _ai_refresh(request):
-    try:
-        import ai_agent
-        r = ai_agent._refresh_prompt()
-        return (200, {}, json.dumps({"ok": True, "result": r}))
-    except Exception as e:
-        return (200, {}, json.dumps({"ok": False, "result": str(e)}))
 
 

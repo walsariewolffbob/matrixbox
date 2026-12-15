@@ -3,6 +3,8 @@ import time
 import ampule
 import web_components
 import web_interface
+import load_screen
+import load_settings
 
 from __main__ import (
     macid,
@@ -56,6 +58,17 @@ from __main__ import (
 
 STATUS = ""
 
+def keep_setup_network():
+    return bool(int(settings.get("keep_setup_network", 1)))
+
+
+def ap_clients():
+    # True while a phone or other device is joined to the device's own network.
+    try:
+        return bool(wifi.radio.ap_active and len(wifi.radio.stations_ap) > 0)
+    except Exception:
+        return False
+
 
 def connect_to_network(timeout=False, silent=False, save=False):
     # Never draws. save=True only for an explicit user-initiated connect --
@@ -66,6 +79,12 @@ def connect_to_network(timeout=False, silent=False, save=False):
         return time.monotonic()
 
     STATUS = ""
+    # No network chosen yet (a new board, or one waiting in WiFi setup): there is nothing to
+    # try. Before, each try failed with "ssid length must be 1-32" and filled the error log.
+    if not str(settings.get("ssid", "") or "").strip():
+        STATUS = "No WiFi network chosen"
+        return time.monotonic()
+
     print("Connecting...")
 
     try:
@@ -84,17 +103,21 @@ def connect_to_network(timeout=False, silent=False, save=False):
         if save and wifi.radio.connected:
             if not savesettings(settings):
                 STATUS = "Connected, but couldn't save settings (read-only filesystem)"
+                load_settings.notify(STATUS, "error")
 
     except Exception as e:
         if "unknown failure" in str(e).lower():
             e = "Router distance!"
         if "no network with" in str(e).lower():
-            e = "Wrong WiFi name"
+            e = "Network not found"
         if "authentication failure" in str(e).lower():
             e = "Wrong password"
 
         print(e)
         STATUS = str(e)
+        if not silent:   # the background retry repeats every few seconds: no pop-up for those
+            load_settings.notify("WiFi " + str(settings.get("ssid", "")) + ": " + STATUS, "error")
+        load_settings.log_error("WiFi " + str(settings.get("ssid", "")) + ": " + STATUS)
 
     return time.monotonic()
 
@@ -111,13 +134,60 @@ def is_connected():
     return wifi.radio.connected
 
 
+def _bluetooth_on():
+    # True when the board offers Bluetooth setup right now (lib/ble_setup.py).
+    try:
+        import sys
+        b = sys.modules.get("ble_setup")
+        return bool(b and b._bleio is not None and not b.failed and b.wanted())
+    except Exception as e:
+        print("bluetooth on:", e)
+        return False
+
+
+def _row(label, value, line):
+    # One row in two tones: the label in the normal, dim white and the value after it in
+    # bright white. The value is drawn over the row without clearing it; in the small font
+    # a space is one pixel wide, so that many spaces put it right behind the label.
+    pprint(label, line=line, _refresh=False)
+    pprint(" " * load_screen.strlen(label) + value, line=line, color="brightwhite", clear=False, _clearscreen=False)
+
+
+def _label(label, value):
+    # The label with a space after it, or without when the row is too long for the display.
+    wide = load_screen.strlen(label + " " + value) <= load_screen.display.width
+    return label + " " if wide else label
+
+
 def show_setup_on_led():
+    # Setup instructions. With Bluetooth setup on, five rows show both ways: the board's own
+    # WiFi network with the address to open there, and the short address of the Bluetooth
+    # setup page (matrixbox.app/bt leads to it). What the customer has to type is bright.
+    # The bottom row doubles as the status row during Bluetooth setup (see ble_setup._status).
+    if _bluetooth_on():
+        ip = str(wifi.radio.ipv4_address_ap)
+        pprint("Setup", line=0, color="orange", _refresh=False)
+        _row(_label("WiFi:", str(macid)), str(macid), 1)
+        _row(_label("IP:", ip), ip, 2)
+        pprint("Or Bluetooth:", line=3)
+        return
     # Show wifi name and device IP for setup instructions.
     # One space per pixel so name and IP align.
-    pprint("1. Connect to WiFi", line=1)
-    pprint(f"       {macid}", line=2, color="yellow")
-    pprint("2. Go to", line=3)
-    pprint(f"       http://{wifi.radio.ipv4_address_ap!s}", line=4)
+    pprint("1. Connect to WiFi", line=0)
+    pprint(f"       {macid}", line=1, color="orange")
+    pprint("2. Browse to", line=2)
+    pprint(f"       IP: {wifi.radio.ipv4_address_ap!s}", line=3, color="orange")
+
+
+def show_status_on_led():
+    # The bottom row. The last connection error (STATUS) is not printed here any more: it
+    # pops up on the web page (see connect_to_network). With Bluetooth setup on, the row
+    # holds the address of the setup page, unless Bluetooth setup is showing a status there.
+    try:
+        import sys
+        if sys.modules["ble_setup"]._shown: return
+    except Exception: pass
+    pprint("matrixbox.app/bt" if _bluetooth_on() else "", line=4, color="brightwhite")
 
 
 def _current_options(current_ssid=""):
@@ -254,7 +324,7 @@ def config_card():
 <span class="range-val" id="v_channel">{channel_label}</span>
 </div>
 <div style="font-size:.75rem;color:var(--muted);margin-top:3px">2.4GHz only &mdash; valid channels are 1&ndash;13 (1&ndash;11 in North America). Leave on Auto unless you're connecting to a hidden network or want a faster reconnect by skipping the scan.</div>
-<button class="btn btn-full" style="margin-top:10px" onclick="fetch('/system/wifi/connect').then(function(){{location.reload()}})">Connect</button>
+<button class="btn btn-full" style="margin-top:10px" onclick="fetch('/system/wifi/connect').then(function(){{location.reload()}})">{web_components.icon("wifi")}Connect</button>
 {error_html}
 </div>"""
 
@@ -267,8 +337,9 @@ def setup_content():
     <p>Connect to a wireless network</p>
 </div>
 <div class="card">
+    <p><strong>Before you press Connect:</strong> the device will leave its own network ({macid}) and join yours. Your phone will disconnect from it. Reconnect your phone to your home Wi-Fi, then open the address shown on the device's screen.</p>
     {credentials_fields(settings.get("ssid", ""))}
-    <button class="btn btn-full" onclick="fetch('/system/wifi/connect').then(function(){{location.reload()}})">Connect</button>
+    <button class="btn btn-full" onclick="fetch('/system/wifi/connect').then(function(){{location.reload()}})">{web_components.icon("wifi")}Connect</button>
     {error_html}
 </div>"""
 
@@ -287,7 +358,7 @@ def setup_page(title="WiFi Setup"):
 
 @ampule.route("/system/wifi/scan", method="GET")
 def _scan(request):
-    current = web_interface.url_decoder(request.params.get("current", ""))
+    current = ampule.url_decoder(request.params.get("current", ""))
     options = _scan_options(current)
     return (200, {}, options)
 
@@ -295,7 +366,7 @@ def _scan(request):
 @ampule.route("/system/wifi/ssid", method="POST")
 def _set_ssid(request):
     if request.params and "v" in request.params:
-        settings["ssid"] = web_interface.url_decoder(request.params["v"])
+        settings["ssid"] = ampule.url_decoder(request.params["v"])
     if request.params and "channel" in request.params:
         try:
             settings["channel"] = int(request.params["channel"])
@@ -315,8 +386,21 @@ def _set_power(request):
 @ampule.route("/system/wifi/password", method="POST")
 def _set_password(request):
     if request.params and "v" in request.params:
-        settings["password"] = web_interface.url_decoder(request.params["v"])
+        settings["password"] = ampule.url_decoder(request.params["v"])
     return (200, {}, "")
+
+
+@ampule.route("/system/wifi/ap_toggle", method="GET")
+def _ap_toggle(request):
+    settings["keep_setup_network"] = 0 if keep_setup_network() else 1
+    savesettings(settings)
+    if wifi.radio.connected:
+        if keep_setup_network() and not wifi.radio.ap_active:
+            start_hotspot()
+        elif not keep_setup_network() and wifi.radio.ap_active:
+            try: wifi.radio.stop_ap()
+            except Exception as e: print("stop_ap:", e)
+    return (302, {"Location": "/system/settings"}, "")
 
 
 @ampule.route("/system/wifi/connect", method="GET")

@@ -1,5 +1,124 @@
-import json
+import json, os, sys
 from __main__ import *
+
+# Shared fonts live in /fonts (since system 1.020). Searched after /lib, so the system fonts
+# (lib/font_mini.py, font_small.py, font_large.py) always come from /lib: an older system's
+# installer does not download the fonts folder, and the board must start without it.
+FONTS_DIR = "/fonts"
+if FONTS_DIR not in sys.path: sys.path.append(FONTS_DIR)
+
+# Installed apps live in /apps/<name> (since system 1.020). Before that they were folders in
+# the top folder, and an app that is still there (a 3rd party app, or a board whose drive was
+# read-only when the apps were moved) is found there too.
+APPS_DIR = "/apps"
+# Top folders that are never apps (so "apps" and "fonts" cannot be app names)
+_NOT_APPS = ("lib", "apps", "fonts", "skins", "LICENSE")
+# A folder with this file was installed by a bootstrapper (3rd party apps). Such an app may
+# name its own folder in its code ("/departuresplus"), so it stays in the top folder.
+_TOP_FOLDER_MARKER = ".installed"
+
+
+def _is_app(path):
+    try: return "__init__.py" in os.listdir(path)
+    except OSError: return False
+
+
+def _valid_app_name(name):
+    return isinstance(name, str) and name != "" and "/" not in name and "." not in name and name not in _NOT_APPS
+
+
+def app_dir(name):
+    """The folder of an installed app: /apps/<name>. An app in the top folder (/<name>) is used
+    when it is there: a 3rd party app, or a copy put there by hand, which is the newer one (it
+    is merged into /apps at the next start, see move_apps_into_folder).
+    For an app that is not installed: where a new install goes (/apps/<name>)."""
+    if _is_app("/" + name): return "/" + name
+    return APPS_DIR + "/" + name
+
+
+def is_installed(name):
+    return _valid_app_name(name) and (_is_app(APPS_DIR + "/" + name) or _is_app("/" + name))
+
+
+def installed_apps():
+    """Names of the installed apps: those in /apps, then those still in the top folder."""
+    names = []
+    for base in (APPS_DIR, "/"):
+        try: entries = os.listdir(base)
+        except OSError: continue
+        for name in entries:
+            if name in names or not _valid_app_name(name): continue
+            if _is_app(base.rstrip("/") + "/" + name): names.append(name)
+    return names
+
+
+def make_dirs(path):
+    """Makes every missing folder of an absolute path ("/apps/time/images")."""
+    import os      # the guarded os of patches.py (this file is imported before it)
+    p = ""
+    for part in path.split("/"):
+        if not part: continue
+        p += "/" + part
+        try: os.stat(p)
+        except OSError: os.mkdir(p)
+
+
+def _is_dir(path):
+    try: return bool(os.stat(path)[0] & 0x4000)
+    except OSError: return False
+
+
+def apps_to_move():
+    """The folders in the top folder that move_apps_into_folder() takes into /apps: an app
+    (it has __init__.py), or a folder with the name of an app that is in /apps (files copied
+    there by hand, as an update of that app). Not those with the bootstrapper marker."""
+    names = []
+    try: top = os.listdir("/")
+    except OSError: return names
+    for name in top:
+        if not _valid_app_name(name) or not _is_dir("/" + name): continue
+        if not (_is_app("/" + name) or _is_app(APPS_DIR + "/" + name)): continue
+        try:
+            if _TOP_FOLDER_MARKER in os.listdir("/" + name): continue
+        except OSError: continue
+        names.append(name)
+    return names
+
+
+def _merge_into(src, dst):
+    """Moves every file of the folder src into the folder dst, over a file of the same name
+    there, and removes src. Files that only dst has (its settings) stay."""
+    import os      # the guarded os of patches.py
+    make_dirs(dst)
+    for name in os.listdir(src):
+        s, d = src + "/" + name, dst + "/" + name
+        if _is_dir(s):
+            _merge_into(s, d)
+        else:
+            try: os.remove(d)
+            except OSError: pass
+            os.rename(s, d)
+    os.rmdir(src)
+
+
+def move_apps_into_folder(names=None):
+    """Moves the apps in the top folder into /apps. An app that /apps does not have is renamed
+    (nothing is copied). One that /apps has too was put in the top folder by hand, so it is the
+    newer one: its files go over those in /apps. Done at every start, so a move that was cut
+    off finishes next time. Returns the names moved. Stops at the first failure (a drive that
+    is read-only to the board: the rest would fail the same way)."""
+    import os      # the guarded os of patches.py (this file is imported before it)
+    moved = []
+    for name in (apps_to_move() if names is None else names):
+        try:
+            make_dirs(APPS_DIR)
+            if _is_dir(APPS_DIR + "/" + name): _merge_into("/" + name, APPS_DIR + "/" + name)
+            else: os.rename("/" + name, APPS_DIR + "/" + name)
+            moved.append(name)
+        except OSError as e:
+            print("move apps: " + name + ": " + str(e))
+            break
+    return moved
 
 def settings():
      settings = {"ssid":"T-Skylt WIFI",                                                      # Default settings:
@@ -17,7 +136,10 @@ def settings():
                 "ai_key":"",
                 "ai_model":"",
                 "color_correct":False,
-                "enable_button":1}
+                "enable_button":1,
+                "dark_mode":-1,              # -1: not chosen yet (uses /dark_mode.txt from before)
+                "keep_setup_network":1,      # the device's own network stays on after WiFi connect
+                "ble_setup":0}               # Bluetooth setup (draft): 1 = also while WiFi is connected
 
      try: #iteration
             defaults = set(settings)
@@ -39,4 +161,50 @@ def settings():
     
 
 app_running = False
+# LED button in the web menu. led_off: the screen was switched off from the menu.
+# led_hook: set by an app that switches its own screen on and off (departures);
+# called with True to toggle and False to only ask, returns True when the screen is off.
+led_off = False
+led_hook = None
+
+# Messages for the person at the web page. The navbar polls /system/perf and shows
+# each one once as a pop-up, in every app that uses the shared navbar.
+import time as _time
+_boot_tag = str(_time.monotonic_ns() & 0xffff)   # ids from before a restart are not mistaken for new ones
+_notice_n = 0
+notices = []   # [id, text, kind, expires]
+
+def notify(text, kind="info"):
+    """kind: "info" or "error"."""
+    global _notice_n
+    _notice_n += 1
+    now = _time.monotonic()
+    notices[:] = [n for n in notices if n[3] > now][-4:]
+    notices.append([_boot_tag + "-" + str(_notice_n), str(text)[:200], kind, now + 20])
+
+def pending_notices():
+    now = _time.monotonic()
+    return [[n[0], n[1], n[2]] for n in notices if n[3] > now]
+
+ERROR_LOG = "/errors.txt"
+_last_logged = ""
+
+def log_error(text):
+    """Keeps the latest errors on the drive (newest last, about 3 KB). The same text
+    twice in a row is written once. Does nothing while the drive is read-only."""
+    global _last_logged
+    text = str(text).replace("\n", " ")[:160]
+    if text == _last_logged: return
+    _last_logged = text
+    try:
+        try:
+            with open(ERROR_LOG) as f: old = f.read()
+        except OSError: old = ""
+        lines = old.split("\n")[-40:] if old else []
+        lines.append("[up " + str(int(_time.monotonic())) + " s] " + text)
+        body = "\n".join(l for l in lines if l)
+        while len(body) > 3000 and "\n" in body: body = body.split("\n", 1)[1]
+        with open(ERROR_LOG, "w") as f: f.write(body + "\n")
+    except Exception as e:
+        print("log_error:", e)
 latest_available_apps = []
