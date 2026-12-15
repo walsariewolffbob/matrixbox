@@ -1,0 +1,51 @@
+{
+  "files": [
+    "renderer.py",
+    "vbz_font.json"
+  ],
+  "version": "1.1.1",
+  "label": "VBZ (Z\u00fcrich)",
+  "id": "vbz",
+  "name": "VBZ (Z\u00fcrich)",
+  "manifest_version": 1,
+  "requires_departurebox": "1.1.2",
+  "supported_display_sizes": [
+    "128x32",
+    "192x32",
+    "256x32",
+    "128x64"
+  ],
+  "optimized_display_sizes": [
+    "128x32",
+    "192x32",
+    "128x64"
+  ],
+  "departure_count": 2,
+  "departure_count_by_size": {
+    "128x64": 5
+  },
+  "supports_tick": true,
+  "show_in_view_menu": true,
+  "defaults": {
+    "maxdest": 2,
+    "clocktime": 2,
+    "mins": "'"
+  },
+  "capabilities": {
+    "departure_details": true,
+    "line_metadata": true
+  },
+  "web_controls": {
+    "line_display_default": 1,
+    "clock": false,
+    "line_minute_colour": false,
+    "scroll_text": false,
+    "vbz_color": true,
+    "long_destinations": false
+  },
+  "defaults_by_size": {
+    "128x64": {
+      "maxdest": 5
+    }
+  }
+}
