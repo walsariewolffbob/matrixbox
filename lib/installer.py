@@ -151,6 +151,15 @@ def _download(app, third_party=False, _retried=False):
     written. Returns what _write() needs, or None when the install stops here (the failure is
     shown on the display and the start page comes back)."""
     if app == "system": app = "/"
+    if app == "/" and _custom_apps_repo():
+        load_settings.notify("Switch to the official repository before updating the system", "error")
+        return None
+    if not third_party and _cached_repo != settings.get("repository_url"):
+        fresh = get_updates(force=True)
+        if fresh is None or app not in fresh:
+            load_settings.notify("Refresh the app list before installing", "error")
+            return None
+        load_settings.latest_available_apps = fresh
     _ext_prefix = ""
     if third_party:
         _ext_raw, _ext_files, _ext_prefix = _third_party_bootstrapper_urls(app)
@@ -591,7 +600,22 @@ def _repo_api_base():
     return parts[1], parts[2]
 
 
+def _custom_apps_repo():
+    # Custom GitHub repositories keep apps under apps/ on main.
+    # Accept both the repository root and the raw apps directory URL.
+    url = settings.get("repository_url", "").rstrip("/")
+    prefix = "https://raw.githubusercontent.com/"
+    if not url.startswith(prefix): return None
+    parts = url[len(prefix):].split("/")
+    if len(parts) < 3 or not parts[0] or not parts[1]: return None
+    if parts[2:] not in (["main"], ["main", "apps"], ["refs", "heads", "main"], ["refs", "heads", "main", "apps"]):
+        return None
+    repo = parts[0] + "/" + parts[1]
+    return repo if repo.lower() != "matrixbox-dev/matrixbox" else None
+
+
 _cached_apps = None
+_cached_repo = None
 
 
 # The list of what GitHub offers is kept for ten minutes. (Until system 1.008 it was kept until
@@ -617,7 +641,7 @@ def repo_base():
     branch replaced by the snapshot's commit id when repository_url is the usual GitHub address
     of the main branch. Any other repository_url is used as it is."""
     url = settings["repository_url"]
-    if not _valid_sha(_snapshot):
+    if _cached_repo != settings.get("repository_url") or not _valid_sha(_snapshot):
         return url
     parts = url.replace("https://", "", 1).split("/")
     if url.startswith("https://") and len(parts) >= 4 and parts[0] == "raw.githubusercontent.com" \
@@ -645,7 +669,12 @@ _apps_branch = APPS_BRANCH
 
 def apps_base():
     """Where the apps are downloaded from: the apps repository, at the commit the catalogue was read from."""
-    sha = _apps_snapshot if _valid_sha(_apps_snapshot) else _apps_branch
+    custom = _custom_apps_repo()
+    same_repo = _cached_repo == settings.get("repository_url")
+    if custom:
+        sha = _apps_snapshot if same_repo and _valid_sha(_apps_snapshot) else "main"
+        return "https://raw.githubusercontent.com/" + custom + "/" + sha + "/apps/"
+    sha = _apps_snapshot if same_repo and _valid_sha(_apps_snapshot) else (_apps_branch if same_repo else APPS_BRANCH)
     return "https://raw.githubusercontent.com/" + _APPS_REPO + "/" + sha + "/"
 
 
@@ -673,7 +702,7 @@ _CACHE_SECS = 600
 
 
 def _cache_fresh():
-    return _cached_apps is not None and time.monotonic() - _cached_at < _CACHE_SECS
+    return _cached_apps is not None and _cached_repo == settings.get("repository_url") and time.monotonic() - _cached_at < _CACHE_SECS
 
 
 _THIRD_PARTY_APPS_API = "https://api.github.com/repos/MatrixBOX-dev/3rd_party_apps/git/trees/main?recursive=1"
@@ -684,6 +713,9 @@ _THIRD_PARTY_APPS_RAW = "https://raw.githubusercontent.com/MatrixBOX-dev/3rd_par
 
 def _store_api_url():
     """Address of the repository's file list at GitHub ("" when repository_url is not a GitHub one)."""
+    # The browser strips apps/ from the system tree. Use its existing device-side
+    # fallback for a custom repository instead of returning the wrong catalogue.
+    if _custom_apps_repo(): return ""
     try:
         owner, repo = _repo_api_base()
         if "raw.githubusercontent.com" not in settings["repository_url"] or not owner or not repo: return ""
@@ -702,7 +734,7 @@ def _catalog_from_paths(paths, sha=None, apps_paths=None, apps_sha=None, apps_br
     apps_paths: the apps repository's files, each from its root ("<app>/<file>"). The paths come
     from the board's own download (get_updates) or from the browser, which fetches them from GitHub
     itself so the board does not stop answering."""
-    global _cached_apps, _cached_at, _snapshot, _apps_snapshot, _apps_branch
+    global _cached_apps, _cached_at, _snapshot, _apps_snapshot, _apps_branch, _cached_repo
     apps = {}
     root_files = []
     paths = [p for p in paths if isinstance(p, str) and p.split("/")[0] not in ("apps", "fonts")]
@@ -751,6 +783,7 @@ def _catalog_from_paths(paths, sha=None, apps_paths=None, apps_sha=None, apps_br
     # App metadata (description, icon, changelog) is loaded lazily per app by the page
     load_settings.remote_ver_data = {}
     _cached_apps = apps
+    _cached_repo = settings.get("repository_url")
     _snapshot = sha if _valid_sha(sha) else None
     _apps_snapshot = apps_sha if _valid_sha(apps_sha) else None
     _apps_branch = apps_branch if apps_branch in (APPS_BRANCH, "main") else APPS_BRANCH
@@ -791,8 +824,15 @@ def get_updates(force=False):
     global _cached_apps
     if _cache_fresh() and not force:
         return _cached_apps
-    print(settings)
     try:
+        custom = _custom_apps_repo()
+        if custom:
+            owner, repo = custom.split("/")
+            sha = _latest_sha(owner, repo, "main")
+            paths = _tree_paths(custom, sha, "main")
+            # Never offer custom repository root files as system firmware.
+            app_paths = [p[5:] for p in paths if isinstance(p, str) and p.startswith("apps/")]
+            return _catalog_from_paths([], None, app_paths, sha, "main")
         owner, repo = _repo_api_base()
         if not force and (owner + "/" + repo).lower() == "matrixbox-dev/matrixbox":
             try: return _from_server()
